@@ -3,7 +3,7 @@ const PEER_PREFIX = 'nyarsquiz-v1-';
 const TEAM_COLORS = ['#ff4d6d', '#3fa7ff', '#ffd23f', '#5ee08a'];
 const OPT_COLORS = ['#e63950', '#2f7de1', '#d99a0b', '#2fae5f'];
 const OPT_SHAPES = ['▲', '◆', '●', '■'];
-const TYPE_LABEL = { choice: 'Flerval', text: 'Fritext', map: 'Kartnål' };
+const TYPE_LABEL = { choice: 'Flerval', text: 'Fritext', map: 'Kartnål', plan: 'Var är bilden tagen?' };
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_ATTR = '© OpenStreetMap';
 
@@ -55,4 +55,9 @@ function fmtKm(km) {
   if (km < 1) return Math.round(km * 1000) + ' m';
   if (km < 10) return km.toFixed(1).replace('.', ',') + ' km';
   return Math.round(km).toLocaleString('sv-SE') + ' km';
+}
+
+function fmtM(m) {
+  if (m == null) return '';
+  return m < 10 ? m.toFixed(1).replace('.', ',') + ' m' : Math.round(m) + ' m';
 }

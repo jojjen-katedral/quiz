@@ -48,3 +48,19 @@ Lagets poäng är summan av medlemmarnas poäng. Sätt `teamScoring: 'average'` 
   och du kan öppna flera.
 - PeerJS gratisserver används bara för att mobilen och TV:n ska hitta varandra. Svaren går sedan direkt mellan enheterna.
 - Kartan kommer från OpenStreetMap, vars kartbilder är fria att använda i liten skala som den här.
+
+## Skolquizet "Var är bilden tagen?"
+
+Ett eget quiz i samma app: TV:n visar ett foto från skolan och alla pekar ut på mobilen
+var det är taget, på skolans planritning (plan 100–500).
+
+- Öppna **`.../skol.html`** på TV-datorn (i stället för `host.html`). Mobilerna går med som vanligt.
+- **Fotona ligger inte i repot.** I lobbyn trycker du *Välj bildmapp* och väljer mappen med
+  bilderna på datorn. De visas bara på TV:n. Laddar du om sidan väljer du mappen igen.
+- Filnamnet utan `.jpg` ska vara samma som `bild` i `skolquiz.js` (t.ex. `aulan.jpg` → `bild: 'aulan'`).
+- Platserna pricka du ut i verktyget Skolkartor och trycker *Kopiera listan*. Klistra in raderna
+  i `skolquiz.js` (pennikonen på GitHub).
+- Poäng: 1000 inom 1,5 m från rätt plats, sedan linjärt ner till 0 vid 20 m. Fel plan ger 0 p.
+  Ändras under `planSettings` i `skolquiz.js`.
+- Kartorna ligger i `kartor/`, omräkningen till meter i `skolplan.js`.
+- Skolquizet sparar sitt läge separat, så nyårsquizet (`host.html` + `questions.js`) påverkas inte.
