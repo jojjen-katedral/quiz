@@ -21,7 +21,7 @@
   let editing = false, lastKey = '', deadline = 0, pmap = null, pendingAt = 0;
   // Skolquizet: planet som visades senast och nålen (följer med vid byte av plan)
   const VB = { x: 8, y: 2, w: 470, h: 200 }, FLOORS = [100, 200, 300, 400, 500], ZS = [1, 1.5, 2, 3, 4];
-  let floor = +get('nq-floor') || 0, ppin = null, pzi = 0;
+  let floor = +get('nq-floor') || 0, ppin = null, pzi = 0, practice = false, ptab = 'skola';
 
   // ---------- Skärmar ----------
   function screenCode(msg) {
@@ -71,11 +71,19 @@
     lastKey = key;
     if (pmap) { pmap.remove(); pmap = null; }
     pendingAt = 0;
-    if (s.qi !== render.qi) { render.qi = s.qi; ppin = null; pzi = 0; }
+    if (s.qi !== render.qi) {
+      // första bilden visar alltid startplanet, även om man har övat på ett annat
+      if (s.qi === 0 && s.q && s.q.start) floor = s.q.start;
+      render.qi = s.qi; ppin = null; pzi = 0;
+    }
+    practice = s.phase === 'lobby' && !!s.practice;
     const top = `<div class="ptop" style="--c:${TEAM_COLORS[s.me.team % 4]}"><span>${esc(s.me.name)} · ${esc(s.teams[s.me.team])}</span><b>${s.me.score} p</b></div>`;
     let html = '';
-    if (s.phase === 'lobby') html = `<div class="pcard center"><div class="big">🥂</div><h2>Du är med!</h2>
+    if (s.phase === 'lobby' && s.practice) html = practiceView(s);
+    else if (s.phase === 'lobby') html = `<div class="pcard center"><div class="big">🥂</div><h2>Du är med!</h2>
       <p>Titta på TV:n – quizet börjar snart.</p><button class="link" id="edit">Byt namn eller lag</button></div>`;
+    else if (s.phase === 'announce') html = `<div class="pcard center announce"><div class="big">🌲</div><h2>Utflyktsbild!</h2>
+      <p>Nästa bild är från en utflykt. Nu blir det en karta över Östergötland i stället för skolkartan.</p><p class="muted">Titta på TV:n!</p></div>`;
     else if (s.phase === 'question') html = questionView(s);
     else if (s.phase === 'reveal') html = revealView(s);
     else html = scoreView(s);
@@ -93,7 +101,7 @@
 
   function questionView(s) {
     const q = s.q;
-    const head = `<div class="pq"><div class="pmeta"><span>Fråga ${s.qi + 1}/${s.total} · ${TYPE_LABEL[q.type]}</span><span id="ptimer" class="ptimer"></span></div>
+    const head = `<div class="pq"><div class="pmeta"><span>Fråga ${s.qi + 1}/${s.total} · ${q.label || TYPE_LABEL[q.type]}</span><span id="ptimer" class="ptimer"></span></div>
       <p class="ptext">${esc(q.text)}</p></div>`;
     if (s.answered) return head + `<div class="pcard center"><div class="big">✅</div><h2>Svar inskickat</h2>
       <p>${esc(myAnswerText(s))}</p><p class="muted">Titta på TV:n!</p></div>`;
@@ -128,7 +136,7 @@
         <span class="muted" id="phint">${ppin ? 'Plan ' + floor : 'Plan ' + floor + ' – tryck där bilden är tagen'}</span></div>
       <button class="btn" id="send" ${ppin ? '' : 'disabled'}>${ppin ? 'Lås svar 📍' : 'Sätt nålen på kartan'}</button></div>`;
   }
-  function bindPlan(s) {
+  function bindPlan(s, practiceMode) {
     const view = $('#pview'), img = $('#pimg'), marks = $('#pmarks'), btn = $('#send');
     const draw = () => {
       marks.innerHTML = ppin ? pinSvg(ppin.x, ppin.y, '#ff4d6d', 'a-pin') : '';
@@ -155,7 +163,11 @@
       ppin = { x: VB.x + (e.clientX - r.left) / r.width * VB.w, y: VB.y + (e.clientY - r.top) / r.height * VB.h };
       draw();
     });
-    btn.onclick = () => { if (ppin) answer({ plan: floor, x: ppin.x, y: ppin.y }); };
+    btn.onclick = () => {
+      if (!ppin) return;
+      if (practiceMode) toast('Bra! Plan ' + floor + ' – så låser du ditt svar på riktigt.');
+      else answer({ plan: floor, x: ppin.x, y: ppin.y });
+    };
   }
   function planReveal(s) {
     const r = s.result || {}, t = r.target;
@@ -173,6 +185,53 @@
       <img src="kartor/plan-${t.plan}-nummer.svg" alt="Planritning"><svg class="pmarks" viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" preserveAspectRatio="none">${marks}</svg></div></div>`;
   }
 
+  // ---------- Övning i väntan på att quizet startar ----------
+  function practiceView(s) {
+    const pr = s.practice;
+    const tabs = pr.trips ? `<div class="ptabs"><button class="ptab" data-tab="skola" aria-pressed="${ptab === 'skola'}">🏫 Skolkartan</button>
+      <button class="ptab" data-tab="ute" aria-pressed="${ptab === 'ute'}">🌲 Östergötland</button></div>` : '';
+    const body = ptab === 'ute' && pr.trips
+      ? `<div class="pmapwrap small"><div id="pmap"></div><button class="btn" id="send" disabled>Tryck på kartan för att sätta nålen</button></div>
+         <p class="muted">På utflyktsbilderna sätter du nålen på den här kartan. Nyp eller dra för att zooma.</p>`
+      : planView({ q: { start: pr.start } }) + `<p class="muted">Byt plan med knapparna, zooma med + och −, och tryck där bilden är tagen.</p>`;
+    return `<div class="pcard practice"><h2>Du är med! 🥂</h2><p>Medan ni väntar: öva på kartan. Inget räknas.</p>
+      <button class="link" id="edit">Byt namn eller lag</button></div>${tabs}${body}`;
+  }
+  function bindPractice(s) {
+    document.querySelectorAll('.ptab').forEach(b => b.onclick = () => { ptab = b.dataset.tab; lastKey = ''; render(); });
+    if (ptab === 'ute' && s.practice.trips) bindLeaflet(s.practice.center, s.practice.zoom, () => toast('Bra! Så låser du ditt svar på riktigt.'));
+    else bindPlan(s, true);
+  }
+  function bindLeaflet(center, zoom, onSend) {
+    if (typeof L === 'undefined') return;
+    pmap = L.map('pmap', { worldCopyJump: true }).setView(center || [20, 0], zoom || 2);
+    L.tileLayer(OSM_URL, { attribution: OSM_ATTR, maxZoom: 18 }).addTo(pmap);
+    const icon = L.divIcon({ className: 'pin', html: '📍', iconSize: [40, 40], iconAnchor: [20, 38] });
+    let mk = null;
+    const btn = $('#send');
+    pmap.on('click', ev => {
+      if (mk) mk.setLatLng(ev.latlng); else mk = L.marker(ev.latlng, { draggable: true, icon }).addTo(pmap);
+      btn.disabled = false; btn.textContent = 'Lås svar 📍';
+    });
+    btn.onclick = () => { if (!mk) return; const ll = mk.getLatLng().wrap(); onSend({ lat: ll.lat, lng: ll.lng }); };
+    setTimeout(() => pmap && pmap.invalidateSize(), 150);
+  }
+  function tripRevealMap(s) {
+    const t = s.result && s.result.target;
+    if (!t || typeof L === 'undefined' || !$('#prmap')) return;
+    pmap = L.map('prmap', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false });
+    L.tileLayer(OSM_URL, { maxZoom: 18 }).addTo(pmap);
+    const pts = [[t.lat, t.lng]];
+    L.marker([t.lat, t.lng], { icon: L.divIcon({ className: 'star', html: '⭐', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(pmap);
+    if (s.my && isFinite(s.my.lat)) {
+      L.polyline([[t.lat, t.lng], [s.my.lat, s.my.lng]], { color: '#ff4d6d', weight: 3, dashArray: '6 6' }).addTo(pmap);
+      L.circleMarker([s.my.lat, s.my.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#ff4d6d', fillOpacity: 1 }).addTo(pmap);
+      pts.push([s.my.lat, s.my.lng]);
+    }
+    if (pts.length > 1) pmap.fitBounds(pts, { padding: [30, 30], maxZoom: 14 }); else pmap.setView(pts[0], 12);
+    setTimeout(() => pmap && pmap.invalidateSize(), 150);
+  }
+
   function revealView(s) {
     const r = s.result || {}, q = s.q;
     const ok = q.type === 'map' || q.type === 'plan' ? r.points > 0 : r.correct;
@@ -188,7 +247,7 @@
       ${q.type === 'map' && r.km != null ? `<p>Du var ${fmtKm(r.km)} ifrån</p>` : ''}
       ${q.type === 'plan' && s.answered && r.m != null ? `<p>${r.df ? `Du valde plan ${s.my.plan}. ` : ''}${r.df ? 'I sidled var det' : 'Du var'} ${fmtM(r.m)} ifrån</p>` : ''}
       <p class="pts">+${r.points || 0} p</p><p class="muted">Rätt svar: <b>${esc(r.answerText)}</b></p>
-      ${q.type === 'plan' ? planReveal(s) : ''}</div>`;
+      ${q.type === 'plan' ? planReveal(s) : ''}${q.type === 'map' && s.result && s.result.target ? '<div id="prmap" class="prmap"></div>' : ''}</div>`;
   }
 
   function scoreView(s) {
@@ -203,6 +262,8 @@
   function bind(s) {
     const e = $('#edit');
     if (e) e.onclick = screenJoin;
+    if (practice) { bindPractice(s); return; }
+    if (s.phase === 'reveal' && s.q && s.q.type === 'map') { tripRevealMap(s); return; }
     if (s.phase !== 'question' || s.answered) return;
     const q = s.q;
     if (q.type === 'choice') {
@@ -213,18 +274,8 @@
       inp.onkeydown = ev => { if (ev.key === 'Enter') $('#send').click(); };
     } else if (q.type === 'plan') {
       bindPlan(s);
-    } else if (typeof L !== 'undefined') {
-      pmap = L.map('pmap', { worldCopyJump: true }).setView(q.center || [20, 0], q.zoom || 2);
-      L.tileLayer(OSM_URL, { attribution: OSM_ATTR, maxZoom: 18 }).addTo(pmap);
-      const icon = L.divIcon({ className: 'pin', html: '📍', iconSize: [40, 40], iconAnchor: [20, 38] });
-      let mk = null;
-      const btn = $('#send');
-      pmap.on('click', ev => {
-        if (mk) mk.setLatLng(ev.latlng); else mk = L.marker(ev.latlng, { draggable: true, icon }).addTo(pmap);
-        btn.disabled = false; btn.textContent = 'Lås svar 📍';
-      });
-      btn.onclick = () => { if (!mk) return; const ll = mk.getLatLng().wrap(); answer({ lat: ll.lat, lng: ll.lng }); };
-      setTimeout(() => pmap && pmap.invalidateSize(), 150);
+    } else {
+      bindLeaflet(q.center, q.zoom, v => answer(v));
     }
   }
 

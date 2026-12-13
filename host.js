@@ -5,11 +5,19 @@
   const app = $('#app');
   // Skolquizets rader ({ bild, plan, x, y }) blir frågor av typen 'plan'
   const PS = Object.assign({ start: 300, time: 45, fullM: 1.5, maxM: 20, floorPenaltyM: null }, Q.planSettings || {});
+  // Utflyktsbilder ({ bild, lat, lng, plats }) blir kartfrågor över Östergötland
+  const TS = Object.assign({ center: [58.35, 15.6], zoom: 8, fullKm: 0.2, maxKm: 20, time: 45 }, Q.tripSettings || {});
   QS.forEach(q => {
+    if (!q.type && q.bild && isFinite(q.lat) && isFinite(q.lng)) {
+      Object.assign(q, { type: 'map', trip: true, target: { lat: +q.lat, lng: +q.lng, name: q.plats || 'Utflykten' } });
+      q.center = q.center || TS.center; q.zoom = q.zoom || TS.zoom;
+      q.fullKm = q.fullKm != null ? q.fullKm : TS.fullKm; q.maxKm = q.maxKm || TS.maxKm;
+      q.time = q.time || TS.time; q.text = q.text || 'Var är bilden tagen?'; q.label = 'Utflyktsbild 🌲';
+    }
     if (!q.type && q.bild) q.type = 'plan';
     if (q.type === 'plan') { q.time = q.time || PS.time; q.text = q.text || 'Var är bilden tagen?'; }
   });
-  const HAS_PLAN = QS.some(q => q.type === 'plan');
+  const HAS_PLAN = QS.some(q => q.bild);
   const photos = new Map();          // bildnamn -> lokal adress (bara i den här webbläsaren)
 
   // ---------- Tillstånd ----------
@@ -127,7 +135,8 @@
         a.points = a.correct ? 1000 : 0;
       } else if (q.type === 'map') {
         a.km = haversine(a.value, q.target);
-        a.points = Math.round(1000 * Math.max(0, 1 - a.km / (q.maxKm || 1000)));
+        if (q.fullKm != null) a.points = a.km <= q.fullKm ? 1000 : Math.round(1000 * Math.max(0, 1 - (a.km - q.fullKm) / Math.max(.01, q.maxKm - q.fullKm)));
+        else a.points = Math.round(1000 * Math.max(0, 1 - a.km / (q.maxKm || 1000)));
         a.correct = a.points > 0;
       } else if (q.type === 'plan') {
         a.m = planDist(q.plan, a.value, q);
@@ -169,15 +178,19 @@
     if (q && (S.phase === 'question' || S.phase === 'reveal')) {
       v.q = { type: q.type, text: q.text, options: q.options, center: q.center, zoom: q.zoom, time: q.time };
       if (q.type === 'plan') v.q.start = PS.start;
+      if (q.label) v.q.label = q.label;
       const a = (S.answers[S.qi] || {})[pid];
       v.answered = !!a;
       v.my = a ? a.value : null;
       if (S.phase === 'question') v.remaining = Math.max(0, q.time * 1000 - (Date.now() - S.qStart));
       else {
         v.result = { points: a ? a.points : 0, correct: a ? !!a.correct : false, km: a ? a.km : null, answerText: answerText(q) };
+        if (q.trip) v.result.target = { lat: q.target.lat, lng: q.target.lng };
         if (q.type === 'plan') Object.assign(v.result, { m: a ? a.m : null, df: a ? a.df : null, target: { plan: q.plan, x: q.x, y: q.y }, fullM: PS.fullM });
       }
     }
+    if (S.phase === 'announce') v.practice = { center: TS.center, zoom: TS.zoom };
+    if (S.phase === 'lobby' && HAS_PLAN) v.practice = { start: PS.start, center: TS.center, zoom: TS.zoom, trips: QS.some(q => q.trip) };
     if (S.phase === 'scores' || S.phase === 'end') {
       const r = ranking();
       v.rank = r.findIndex(x => x.pid === pid) + 1;
@@ -196,11 +209,17 @@
     if (S.phase !== 'question') return;
     grade(S.qi); setPhase('reveal');
   }
+  // Före en utflyktsbild visas först en förvarning ("Utflyktsbild!")
+  function goTo(i) {
+    if (QS[i].trip) { S.qi = i; setPhase('announce'); }
+    else startQuestion(i);
+  }
   function next() {
-    if (S.phase === 'lobby') { if (QS.length) startQuestion(0); }
+    if (S.phase === 'lobby') { if (QS.length) goTo(0); }
+    else if (S.phase === 'announce') startQuestion(S.qi);
     else if (S.phase === 'question') reveal();
     else if (S.phase === 'reveal') setPhase('scores');
-    else if (S.phase === 'scores') { if (S.qi + 1 < QS.length) startQuestion(S.qi + 1); else setPhase('end'); }
+    else if (S.phase === 'scores') { if (S.qi + 1 < QS.length) goTo(S.qi + 1); else setPhase('end'); }
   }
   function resetGame() {
     if (!confirm('Starta om från början? Alla poäng nollställs (spelarna är kvar).')) return;
@@ -228,8 +247,9 @@
     if (map) { map.remove(); map = null; }
     const q = QS[S.qi];
     if (S.phase === 'lobby') app.innerHTML = lobbyHTML();
+    else if (S.phase === 'announce') app.innerHTML = announceHTML(q);
     else if (S.phase === 'question') app.innerHTML = questionHTML(q);
-    else if (S.phase === 'reveal') { app.innerHTML = revealHTML(q); if (q.type === 'map') drawMap(q); if (q.type === 'plan') zoomPlan(q); }
+    else if (S.phase === 'reveal') { app.innerHTML = revealHTML(q); if (q.trip) drawTripMap(q); else if (q.type === 'map') drawMap(q); if (q.type === 'plan') zoomPlan(q); }
     else app.innerHTML = scoresHTML(S.phase === 'end');
     const go = $('#go');
     if (go) go.onclick = () => { go.blur(); next(); };
@@ -246,7 +266,7 @@
   }
   function head(q) {
     return `<div class="qtop"><span class="badge">Fråga ${S.qi + 1} / ${QS.length}</span>
-      <span class="badge alt">${TYPE_LABEL[q.type]}</span></div>`;
+      <span class="badge alt">${q.label || TYPE_LABEL[q.type]}</span></div>`;
   }
 
   function lobbyHTML() {
@@ -275,7 +295,7 @@
       body = `<div class="opts">${q.options.map((o, i) =>
         `<div class="opt" style="--c:${OPT_COLORS[i % 4]}"><span class="shape">${OPT_SHAPES[i % 4]}</span><span class="otext">${esc(o)}</span></div>`).join('')}</div>`;
     } else if (q.type === 'text') body = `<p class="hint big">✍️ Skriv ditt svar på mobilen</p>`;
-    else if (q.type === 'plan') return planQuestionHTML(q);
+    else if (q.type === 'plan' || q.trip) return planQuestionHTML(q);
     else body = `<p class="hint big">📍 Sätt ut en kartnål på mobilen</p>`;
     return `<div class="qwrap">${head(q)}
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
@@ -307,6 +327,8 @@
         <p class="hint">Klicka på ett svar för att ändra rätt/fel</p>`;
     } else if (q.type === 'plan') {
       return planRevealHTML(q);
+    } else if (q.trip) {
+      return tripRevealHTML(q);
     } else {
       const ids = Object.keys(A).sort((a, b) => A[a].km - A[b].km);
       body = `<div class="mapwrap"><div id="map"></div>
@@ -343,7 +365,7 @@
   function photoKey(name) { return String(name).toLowerCase().replace(/\.[a-z0-9]+$/, '').trim(); }
   function photoUrl(q) { return photos.get(photoKey(q.bild)); }
   function photoStatus() {
-    const need = [...new Set(QS.filter(q => q.type === 'plan').map(q => q.bild))];
+    const need = [...new Set(QS.filter(q => q.bild).map(q => q.bild))];
     const missing = need.filter(b => !photos.has(photoKey(b)));
     const pick = `<label class="btn alt pickbtn">📁 Välj bildmapp<input type="file" id="pickdir" accept="image/*" webkitdirectory multiple hidden></label>
       <label class="link pickfiles">eller välj bilder<input type="file" id="pickfiles" accept="image/*" multiple hidden></label>`;
@@ -374,7 +396,7 @@
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
       <div class="pgrid"><div class="pframe">${planPhoto(q)}</div>
         <div class="pside"><h2 class="qtext">${esc(q.text)}</h2>
-          <p class="hint">📍 Välj plan och sätt nålen på mobilen</p>
+          <p class="hint">${q.trip ? '🌲 Sätt nålen på kartan över Östergötland' : '📍 Välj plan och sätt nålen på mobilen'}</p>
           <div id="answered" class="answered"></div>
           <div class="ctrl"><button class="btn" id="go">Visa svar</button></div></div></div></div>`;
   }
@@ -410,6 +432,56 @@
             <svg class="pmarks" viewBox="${PLAN_VB.x} ${PLAN_VB.y} ${PLAN_VB.w} ${PLAN_VB.h}" preserveAspectRatio="none">${marks}</svg>
           </div></div></div></div></div>`;
   }
+  // ---------- Utflyktsbilder ----------
+  function announceHTML(q) {
+    return `<div class="announce">
+      <div class="aicon">🌲</div>
+      <h1 class="title">Utflyktsbild!</h1>
+      <p class="lead">Nästa bild är tagen på en utflykt.<br>Nu får ni en karta över Östergötland i stället för skolkartan.</p>
+      <div class="ctrl"><button class="btn big" id="go">Visa bilden ▶</button></div></div>`;
+  }
+  function tripRevealHTML(q) {
+    const A = S.answers[S.qi] || {}, P = S.players;
+    const pl = pid => P[pid] || { name: '?', team: 0 };
+    const ids = Object.keys(A).sort((a, b) => A[a].km - A[b].km);
+    const near = ids.filter(pid => A[pid].km <= 1).length;
+    const list = ids.slice(0, 8).map((pid, k) => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]};--k:${k}">
+      <b>${esc(pl(pid).name)}</b><span>${fmtKm(A[pid].km)}</span><span class="pts">+${A[pid].points}</span></li>`).join('') || '<li>Inga svar</li>';
+    return `<div class="qwrap reveal planr">${head(q)}
+      <div class="pgrid r"><div class="pleft">
+          <div class="pframe small">${planPhoto(q)}</div>
+          <div class="pstat"><p><b>${near}</b> av ${ids.length} inom 1 km</p></div>
+          <ol class="maplist">${list}</ol></div>
+        <div class="pright"><div class="prhead"><div class="answer">⭐ ${esc(q.target.name)}</div><button class="btn" id="go">Visa ställning</button></div>
+          <div class="pmapbox trip"><div id="map"></div></div></div></div></div>`;
+  }
+  function drawTripMap(q) {
+    if (typeof L === 'undefined') return;
+    const A = S.answers[S.qi] || {};
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: .25 }).setView(q.center, q.zoom);
+    L.tileLayer(OSM_URL, { attribution: OSM_ATTR, maxZoom: 18 }).addTo(map);
+    const t = [q.target.lat, q.target.lng];
+    const ids = Object.keys(A).sort((a, b) => A[a].km - A[b].km), top = ids.slice(0, 3);
+    const later = (ms, f) => setTimeout(() => { if (map) f(); }, calm ? 0 : ms);
+    // Först nålarna, sedan stjärnan och ringen, sist zoom mot stjärnan och de tre bästa
+    ids.slice().reverse().forEach((pid, k) => later(500 + k * 60, () => {
+      const p = S.players[pid] || { name: '?', team: 0 }, ll = [A[pid].value.lat, A[pid].value.lng], col = TEAM_COLORS[p.team % 4];
+      L.polyline([t, ll], { color: col, weight: top.includes(pid) ? 3 : 2, opacity: top.includes(pid) ? .9 : .45, dashArray: '6 8' }).addTo(map);
+      const m = L.circleMarker(ll, { radius: top.includes(pid) ? 11 : 8, color: '#fff', weight: 3, fillColor: col, fillOpacity: 1 }).addTo(map);
+      if (top.includes(pid)) m.bindTooltip(esc(p.name), { permanent: true, direction: 'right', className: 'tip' });
+    }));
+    later(1200, () => {
+      L.circle(t, { radius: Math.max(50, q.fullKm * 1000), color: '#e0a43a', weight: 3, fillColor: '#f5c84c', fillOpacity: .3 }).addTo(map);
+      L.marker(t, { icon: L.divIcon({ className: 'star pop', html: '⭐', iconSize: [44, 44], iconAnchor: [22, 22] }) }).addTo(map);
+    });
+    later(1900, () => {
+      const pts = [t].concat(top.map(pid => [A[pid].value.lat, A[pid].value.lng]));
+      const b = L.latLngBounds(pts).pad(.25);
+      if (calm) map.fitBounds(b, { maxZoom: 14 }); else map.flyToBounds(b, { maxZoom: 14, duration: 2 });
+    });
+  }
+
   // Zooma mjukt in mot rätt plats och de tre bästa nålarna
   function zoomPlan(q) {
     const box = $('#pmapbox'), st = $('#pstage');

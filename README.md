@@ -62,5 +62,9 @@ var det är taget, på skolans planritning (plan 100–500).
   i `skolquiz.js` (pennikonen på GitHub).
 - Poäng: 1000 inom 1,5 m från rätt plats, sedan linjärt ner till 0 vid 20 m. Fel plan ger 0 p.
   Ändras under `planSettings` i `skolquiz.js`.
+- **Utflyktsbilder:** rader med `lat`, `lng` och `plats` i stället för `plan`, `x`, `y` visas på en karta över
+  Östergötland. Före varje sådan bild visar TV:n och mobilerna "Utflyktsbild!". Poäng: 1000 inom 200 m,
+  0 vid 20 km (`tripSettings`). Positionen läses ur fotots GPS (ladda ner originalet från photos.google.com).
+- **Övning:** i lobbyn kan eleverna prova skolkartan och Östergötlandskartan på mobilen. Inget räknas.
 - Kartorna ligger i `kartor/`, omräkningen till meter i `skolplan.js`.
 - Skolquizet sparar sitt läge separat, så nyårsquizet (`host.html` + `questions.js`) påverkas inte.
