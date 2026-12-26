@@ -103,7 +103,7 @@ window.QUIZ = {
     },
     // ===== 2. OS: de svenska längdskidåkarna =====
     {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/langd-damer.jpg',
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/260207_EbbaAndersson_FridaKarlsson-Skiathlon_Mico2026_1600x800.webp',
       target: { lat: 46.288, lng: 11.509, name: 'Tesero, Val di Fiemme (Italien)' },
       center: [20, 0], zoom: 2, maxKm: 500,
       time: 40
@@ -111,7 +111,7 @@ window.QUIZ = {
     // (Bild 5 – följdfrågan "Hur många …" är inte färdig i presentationen)
     // ===== 3. Det nya kattdjuret från Bolivia =====
     {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/tilcayo.jpg',
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Leopardus_tilcayo_(5x3_cropped).jpg',
       target: { lat: -16.212, lng: -67.745, name: 'Senda Verde, Yungas (Bolivia)' },
       center: [20, 0], zoom: 2, maxKm: 1500,
       mapStyle: 'relief',
@@ -129,7 +129,7 @@ window.QUIZ = {
     },
     // ===== 4. Sverige–Tunisien i fotbolls-VM =====
     {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/sverige-tunisien.jpg',
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/sweden-1-0-tunisia-world-cup-2026-2048x1365.jpg',
       target: { lat: 25.669, lng: -100.2445, name: 'Estadio BBVA, Monterrey (Mexiko)' },
       center: [20, 0], zoom: 2, maxKm: 1500,
       mapStyle: 'relief',
@@ -157,7 +157,7 @@ window.QUIZ = {
     },
     // ===== 5. Hormuzsundet =====
     {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/hormuz.jpg',
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/2164f5c_ftp-1-iypayt9f8ynm-2026-04-22t102740z-371511109-rc2aukarz0lt-rtrmadp-3-iran-crisis-oman-hormuz.avif',
       target: { lat: 26.2, lng: 56.25, name: 'Musandam (Khasab), Oman' },
       center: [20, 0], zoom: 2, maxKm: 1000,
       mapStyle: 'relief',
@@ -218,7 +218,7 @@ window.QUIZ = {
     },
     // ===== 6. Eurovision i Wien =====
     {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/eurovision-dara.jpg',
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/982299561_1628328699340555_4909057636591546457_n.jpg',
       target: { lat: 48.2025, lng: 16.3332, name: 'Wiener Stadthalle, Wien' },
       center: [20, 0], zoom: 2, maxKm: 600,
       mapStyle: 'relief',
@@ -256,10 +256,10 @@ window.QUIZ = {
     },
     // ===== 7. Sveriges nya regering =====
     {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/regeringen.jpg',
-      target: { lat: 59.3268, lng: 18.0717, name: 'Stockholms slott' },
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Regeringen_Kristersson_II.jpg',
+      target: { lat: 59.3274, lng: 18.0716, name: 'Lejonbacken vid Stockholms slott' },
       center: [59.329, 18.068], zoom: 13, maxKm: 2,
-      time: 40   // OBS: platsen är ett antagande – ändra till där bilden faktiskt är tagen
+      time: 40   // fotot tas från Lejonbacken med riksdagshuset i bakgrunden
     },
     {
       type: 'number', text: 'Hur många dagar tog det mellan valet och att Ulf Kristersson valdes till statsminister igen?',
