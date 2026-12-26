@@ -311,11 +311,29 @@
     else if (S.phase === 'scores') { if (S.qi + 1 < QS.length) startQuestion(S.qi + 1); else setPhase('end'); }
   }
   function resetGame() {
-    if (!confirm('Starta om från början? Alla poäng nollställs (spelarna är kvar).')) return;
+    if (S.phase !== 'end' && !confirm('Starta om från början? Alla poäng nollställs (spelarna är kvar).')) return;
     const players = S.players;
     S = newState(S.room);
     S.players = players;
     save(); render(true); broadcast();
+  }
+  // Ta bort en spelare (t.ex. gamla testspelare). Mobilen får välja namn och lag igen.
+  function kick(pid) {
+    const c = conns.get(pid);
+    if (c) { send(c, { t: 'kicked' }); conns.delete(pid); setTimeout(() => { try { c.close(); } catch (e) { } }, 400); }
+    delete S.players[pid];
+    for (const qi in S.answers) delete S.answers[qi][pid];
+    save(); render(true);
+  }
+  function kickAll() {
+    if (!confirm('Ta bort alla spelare från lagen?')) return;
+    Object.keys(S.players).forEach(kick);
+  }
+  // Testspelare i ett eget litet fönster, så att TV:n och mobilen syns samtidigt
+  let testN = 0;
+  function openTest() {
+    const w = window.open(joinUrl() + '&t=1', 'testspelare' + (++testN), 'popup,width=420,height=820,left=' + (40 + testN * 30) + ',top=' + (40 + testN * 30));
+    if (!w) window.open(joinUrl() + '&t=1', '_blank');
   }
   function toggleText(pid) {
     const a = (S.answers[S.qi] || {})[pid];
@@ -337,8 +355,14 @@
   function render(force) {
     const key = S.phase + ':' + S.qi;
     if (force || key !== lastKey) { lastKey = key; full(); }
+    quitBtn.hidden = S.phase === 'lobby' || S.phase === 'end';
     live();
   }
+  // Avsluta-knapp i hörnet under hela quizet: hoppar till vinnaren
+  const quitBtn = document.createElement('button');
+  quitBtn.className = 'quit'; quitBtn.textContent = '⏹ Avsluta quizet'; quitBtn.hidden = true;
+  quitBtn.onclick = () => { if (confirm('Avsluta quizet nu och visa vinnaren?')) setPhase('end'); };
+  document.body.appendChild(quitBtn);
 
   function full() {
     if (map) { map.remove(); map = null; }
@@ -351,6 +375,8 @@
     if (go) go.onclick = () => { go.blur(); next(); };
     const rs = $('#reset');
     if (rs) rs.onclick = resetGame;
+    const tb = $('#test'); if (tb) tb.onclick = openTest;
+    const ka = $('#kickall'); if (ka) ka.onclick = kickAll;
     document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => toggleText(el.dataset.toggle));
     document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
   }
@@ -379,8 +405,9 @@
         <div id="teams" class="teams"></div>
         <button class="btn big" id="go">Starta quizet ▶</button>
         <p class="hint">Mellanslag = nästa steg ·
-          <a href="${esc(url)}&t=1" target="_blank">öppna testspelare</a> ·
-          <button class="link" id="reset">nollställ</button></p>
+          <button class="link" id="test">öppna testspelare</button> ·
+          <button class="link" id="kickall">ta bort alla spelare</button> ·
+          <button class="link" id="reset">nollställ poäng</button></p>
       </div></div>`;
   }
 
@@ -533,7 +560,7 @@
       <span class="tname">${esc(n)}</span><div class="track"><div class="fill" style="width:${ts[i] / max * 100}%"></div></div>
       <span class="tscore">${ts[i]}</span></div>`).join('');
     const pl = ranking().map(p => `<li style="--c:${TEAM_COLORS[p.team % 4]}"><span>${esc(p.name)}</span><b>${p.score}</b></li>`).join('');
-    const btn = end ? `<button class="btn" id="reset">Spela igen</button>`
+    const btn = end ? `<button class="btn alt" id="kickall">Töm lagen</button><button class="btn" id="reset">Till lobbyn – spela igen</button>`
       : `<button class="btn" id="go">${S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Visa vinnaren 🏆'}</button>`;
     return `<div class="scores ${end ? 'end' : ''}"><h1 class="title">${title}</h1>
       <div class="bars">${bars}</div><ol class="plist">${pl}</ol><div class="ctrl">${btn}</div></div>`;
@@ -547,9 +574,10 @@
     const t = $('#teams');
     if (t) t.innerHTML = Q.teams.map((name, i) => {
       const chips = Object.keys(S.players).filter(pid => S.players[pid].team === i)
-        .map(pid => `<span class="chip ${conns.has(pid) ? '' : 'off'}">${esc(S.players[pid].name)}</span>`).join('');
+        .map(pid => `<span class="chip ${conns.has(pid) ? '' : 'off'}">${esc(S.players[pid].name)}${S.phase === 'lobby' ? `<button class="kick" data-kick="${esc(pid)}" title="Ta bort">✕</button>` : ''}</span>`).join('');
       return `<div class="team" style="--c:${TEAM_COLORS[i % 4]}"><h3>${esc(name)}</h3>${chips || '<span class="empty">Inga spelare än</span>'}</div>`;
     }).join('');
+    if (t) t.onclick = ev => { const b = ev.target.closest('[data-kick]'); if (b) kick(b.dataset.kick); };
     const an = $('#answered');
     if (an && S.phase === 'question') {
       const A = S.answers[S.qi] || {};

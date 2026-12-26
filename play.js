@@ -396,6 +396,11 @@
       else screenJoin();
     } else if (d.t === 'wordres') {
       onWordRes(d);
+    } else if (d.t === 'kicked') {
+      // Värden tog bort oss – välj namn och lag på nytt
+      st = null; name = ''; team = null;
+      try { store.removeItem('nq-name'); store.removeItem('nq-team'); } catch (e) { }
+      if (hello) screenJoin(); else screenWait('Du togs bort av värden. Ladda om sidan för att gå med igen.');
     } else if (d.t === 'state') {
       st = d;
       if (!editing) render();

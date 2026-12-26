@@ -260,3 +260,13 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .mywords { display: flex; flex-wrap: wrap; gap: .3em; align-content: flex-start; }
 .mywords .muted { width: 100%; margin-bottom: .2em; }
 .pwords .link { margin: 1em auto 0; }
+
+/* Ta bort spelare i lobbyn */
+.chip .kick { margin-left: .45em; border: 0; background: none; color: inherit; opacity: .55; cursor: pointer; font: inherit; padding: 0 .1em; }
+.chip .kick:hover { opacity: 1; color: var(--bad); }
+
+.quit { position: fixed; bottom: .5em; right: 1em; z-index: 1000; font: inherit; font-size: .75em; padding: .35em .9em; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(11,16,38,.7); color: var(--muted); cursor: pointer; opacity: .6; }
+.quit:hover { opacity: 1; color: var(--text); }
+.quit[hidden] { display: none; }
+.scores .ctrl { display: flex; gap: .8em; justify-content: center; }
