@@ -24,6 +24,8 @@ pratar direkt med TV-sidan via [PeerJS](https://peerjs.com) (WebRTC).
 ## Göra egna frågor
 
 Redigera `questions.js` direkt på GitHub (pennikonen). Instruktionerna står överst i filen.
+Det finns sju frågetyper: flerval, fritext, kartnål, datum, gissa siffran, rätt ordning och ordjakt.
+Till ordjakten behövs en lista med godkända ord – be Claude ta fram den.
 Vill du ha bilder lägger du dem i repot, till exempel `bilder/fyrverkeri.jpg`, och skriver
 `image: 'bilder/fyrverkeri.jpg'` i frågan.
 
@@ -37,6 +39,13 @@ den första raden i menyn är `lat, lng`.
 | Flerval  | 500–1000 vid rätt svar (snabbare svar ger mer) |
 | Fritext  | 1000 vid rätt svar (små stavfel godkänns) |
 | Kartnål  | 1000 vid träff, sedan linjärt ner till 0 vid `maxKm` |
+| Datum    | 1000 vid exakt rätt datum/månad/år, linjärt ner till 0 vid `maxDiff` |
+| Gissa siffran | 1000 vid exakt rätt, linjärt ner till 0 vid `maxDiff` (tal eller procent). Flera siffror, t.ex. ett resultat 5–1, ger medel av fälten |
+| Rätt ordning | 1000 × andelen alternativ som hamnat på rätt plats |
+| Ordjakt  | Ordpoäng per ord (100 för kortaste, +100 per extra bokstav, dubbelt för ord bara du hittade). Flest ordpoäng ger `maxPoints` (1500), övriga i proportion |
+
+Med `showTop: 3` visar TV:n bara de tre bästa vid kartnål, datum, siffror, ordning och ordjakt.
+Alla ser ändå sin egen placering på mobilen.
 
 Lagets poäng är summan av medlemmarnas poäng. Sätt `teamScoring: 'average'` om lagen är olika stora.
 

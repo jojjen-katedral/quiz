@@ -71,6 +71,27 @@
       conns.set(pid, c);
       if (old && old !== c) { try { old.close(); } catch (e) { } }
       save(); live(); sendState(pid);
+    } else if (d.t === 'word' || d.t === 'done') {
+      const pid = c.pid, q = QS[S.qi];
+      if (!pid || !S.players[pid] || S.phase !== 'question' || d.qi !== S.qi || q.type !== 'words') return;
+      if (Date.now() - S.qStart > q.time * 1000 + 1500) return;
+      const A = S.answers[S.qi] || (S.answers[S.qi] = {});
+      const a = A[pid] || (A[pid] = { value: [], bad: [], ms: 0 });
+      if (d.t === 'done') { a.done = true; a.ms = Date.now() - S.qStart; }
+      else {
+        const w = normWord(d.w).slice(0, 24);
+        let status;
+        if (!w) return;
+        if (a.value.includes(w) || a.bad.includes(w)) status = 'dup';
+        else if (!wordFits(wordLetters(q), w)) status = 'letters';
+        else if (w.length < wordMin(q)) status = 'short';
+        else if (wordSet(q).has(w)) { a.value.push(w); status = 'ok'; }
+        else { a.bad.push(w); status = 'unknown'; }
+        a.ms = Date.now() - S.qStart;
+        send(c, { t: 'wordres', w, status, base: status === 'ok' ? wordBase(q, w) : 0 });
+      }
+      save(); sendState(pid); live();
+      if (allAnswered()) setTimeout(() => { if (S.phase === 'question' && allAnswered()) reveal(); }, 1500);
     } else if (d.t === 'answer') {
       const pid = c.pid;
       if (!pid || !S.players[pid] || S.phase !== 'question' || d.qi !== S.qi) return;
@@ -92,13 +113,42 @@
       if (!v || !isFinite(v.lat) || !isFinite(v.lng)) return null;
       return { lat: +v.lat, lng: +v.lng };
     }
+    if (q.type === 'date') {
+      v = typeof v === 'number' ? v : String(v || '').slice(0, 20);
+      return dateUnits(q, v) === null ? null : v;
+    }
+    if (q.type === 'number') {
+      const n = numAnswers(q).length, arr = Array.isArray(v) ? v : [v];
+      if (arr.length !== n) return null;
+      const out = arr.map(parseNum);
+      if (out.some(x => x === null)) return null;
+      return Array.isArray(q.answer) ? out : out[0];
+    }
+    if (q.type === 'order') {
+      // mobilen skickar ordningen som index i den blandade listan → gör om till originalindex
+      const perm = (S.perm || {})[S.qi], n = orderItems(q).length;
+      if (!perm || !Array.isArray(v) || v.length !== n) return null;
+      const seen = new Set(v.map(x => x | 0));
+      if (seen.size !== n || [...seen].some(x => x < 0 || x >= n)) return null;
+      return v.map(x => perm[x | 0]);
+    }
     return null;
   }
   function allAnswered() {
     const A = S.answers[S.qi] || {};
     const active = [...conns.keys()].filter(pid => S.players[pid]);
+    if (QS[S.qi].type === 'words') return active.length > 0 && active.every(pid => A[pid] && A[pid].done);
     return active.length > 0 && active.every(pid => A[pid]);
   }
+  // Ordlistan som Set (byggs en gång per fråga)
+  const wordSets = new Map();
+  function wordSet(q) {
+    if (!wordSets.has(q)) wordSets.set(q, new Set((q.words || []).map(normWord)));
+    return wordSets.get(q);
+  }
+  function approved(qi) { return ((S.approved || {})[qi]) || []; }
+  // Ett spelares godkända ord: i ordlistan + de som värden godkänt på TV:n
+  function validWords(qi, a) { const ap = approved(qi); return a.value.concat(a.bad.filter(w => ap.includes(w))); }
 
   // ---------- Poäng ----------
   function grade(qi) {
@@ -115,9 +165,59 @@
         a.km = haversine(a.value, q.target);
         a.points = Math.round(1000 * Math.max(0, 1 - a.km / (q.maxKm || 1000)));
         a.correct = a.points > 0;
+      } else if (q.type === 'date') {
+        a.diff = Math.abs(dateUnits(q, a.value) - dateUnits(q, q.answer));
+        a.points = Math.round(1000 * Math.max(0, 1 - a.diff / dateMaxDiff(q)));
+        a.correct = a.points > 0;
+      } else if (q.type === 'number') {
+        const ans = numAnswers(q), val = Array.isArray(a.value) ? a.value : [a.value];
+        const parts = ans.map((x, i) => Math.max(0, 1 - Math.abs(val[i] - x) / numLimit(q, i)));
+        a.diff = ans.reduce((d, x, i) => d + Math.abs(val[i] - x), 0);
+        a.points = Math.round(1000 * parts.reduce((x, y) => x + y, 0) / ans.length);
+        a.correct = a.points > 0;
+      } else if (q.type === 'words') {
+        const nLetters = wordLetters(q).length, multi = Object.keys(A).length > 1;
+        const ws = validWords(qi, a);
+        let pts = 0;
+        for (const w of ws) {
+          let p = wordBase(q, w);
+          if (q.unique !== false && multi && wordCount(qi, w) === 1) p *= 2;     // bara du hittade det
+          if (w.length === nLetters) p += q.fullBonus != null ? q.fullBonus : 500; // alla bokstäver
+          pts += p;
+        }
+        a.count = ws.length;
+        a.longest = ws.slice().sort((x, y) => y.length - x.length)[0] || '';
+        a.raw = pts;                        // ordpoäng; skalas om nedan
+      } else if (q.type === 'order') {
+        a.right = a.value.filter((x, i) => x === i).length;
+        a.points = Math.round(1000 * a.right / a.value.length);
+        a.correct = a.points > 0;
       }
     }
+    // Ordjakt: bästa spelaren får maxPoints, övriga i proportion till sina ordpoäng
+    if (q.type === 'words') {
+      const best = Math.max(0, ...Object.values(A).map(a => a.raw || 0));
+      for (const pid in A) {
+        A[pid].points = best ? Math.round((q.maxPoints || 1500) * A[pid].raw / best) : 0;
+        A[pid].correct = A[pid].points > 0;
+      }
+    }
+    // Placering för "närmast vinner"-typer
+    if (CLOSEST_TYPES.includes(q.type)) closest(qi).forEach((pid, i) => { A[pid].rank = i + 1; });
   }
+  // Hur många spelare som hittade ordet w
+  function wordCount(qi, w) {
+    const A = S.answers[qi] || {};
+    return Object.values(A).filter(a => validWords(qi, a).includes(w)).length;
+  }
+  // Svaren sorterade från bäst till sämst
+  function closest(qi) {
+    const q = QS[qi], A = S.answers[qi] || {};
+    const d = a => q.type === 'map' ? a.km : q.type === 'order' ? -a.right : q.type === 'words' ? -a.count : a.diff;
+    return Object.keys(A).sort((x, y) => (A[y].points - A[x].points) || (d(A[x]) - d(A[y])) || (A[x].ms - A[y].ms));
+  }
+  // Antal svar att visa på TV:n (0 = alla). showTop kan sättas per fråga eller för hela quizet.
+  function topN(q) { const n = q.showTop != null ? q.showTop : Q.showTop; return n > 0 ? n : 0; }
   function score(pid) {
     let s = 0;
     for (const qi in S.answers) { const a = S.answers[qi][pid]; if (a && a.points) s += a.points; }
@@ -133,7 +233,17 @@
       .sort((a, b) => b.score - a.score);
   }
   function answerText(q) {
-    return q.type === 'choice' ? q.options[q.answer] : q.type === 'text' ? q.answer : q.target.name;
+    if (q.type === 'map') return q.target.name;
+    if (q.type === 'order') return orderItems(q).map(x => x.text).join(' → ');
+    if (q.type === 'words') return bestWords(q, 2).join(', ').toUpperCase();
+    return fmtValue(q, q.answer);
+  }
+
+  // De längsta orden i ordlistan
+  function bestWords(q, n) { return [...wordSet(q)].sort((a, b) => b.length - a.length).slice(0, n); }
+  function tiles(qi) {
+    const q = QS[qi], letters = wordLetters(q), p = (S.perm || {})[qi];
+    return (p || letters.map((_, i) => i)).map(i => letters[i].toUpperCase());
   }
 
   // Det som skickas till en mobil (aldrig rätt svar under pågående fråga)
@@ -144,12 +254,24 @@
       me: { name: p.name, team: p.team, score: score(pid) }, teamScores: teamScores()
     };
     if (q && (S.phase === 'question' || S.phase === 'reveal')) {
-      v.q = { type: q.type, text: q.text, options: q.options, center: q.center, zoom: q.zoom, time: q.time };
+      v.q = { type: q.type, text: q.text, options: q.options, center: q.center, zoom: q.zoom, time: q.time,
+        mapStyle: q.mapStyle || Q.mapStyle, cartoKey: Q.cartoKey, precision: q.precision, min: q.min, max: q.max, start: q.start, bc: q.bc, unit: q.unit, step: q.step,
+        fields: q.type === 'number' ? (q.labels || numAnswers(q).map(() => '')) : undefined, ends: q.ends };
+      if (q.type === 'order') v.q.items = shownItems(S.qi).map(x => x.text);
+      if (q.type === 'words') { v.q.tiles = tiles(S.qi); v.q.minLength = wordMin(q); }
       const a = (S.answers[S.qi] || {})[pid];
-      v.answered = !!a;
+      v.answered = q.type === 'words' ? !!(a && a.done) : !!a;
+      if (q.type === 'words') v.words = a ? { ok: a.value, bad: a.bad } : { ok: [], bad: [] };
       v.my = a ? a.value : null;
+      if (q.type === 'words' && S.phase === 'reveal') v.answered = !!a;
       if (S.phase === 'question') v.remaining = Math.max(0, q.time * 1000 - (Date.now() - S.qStart));
-      else v.result = { points: a ? a.points : 0, correct: a ? !!a.correct : false, km: a ? a.km : null, answerText: answerText(q) };
+      else v.result = {
+        points: a ? a.points : 0, correct: a ? !!a.correct : false, km: a ? a.km : null, answerText: answerText(q),
+        myText: a ? (q.type === 'words' ? `${a.count} ord` : fmtValue(q, a.value)) : '', diff: a ? a.diff : null, right: a ? a.right : null,
+        count: a ? a.count : 0, longest: a ? a.longest : '', raw: a ? a.raw : 0,
+        diffText: a && q.type === 'date' ? fmtDateDiff(q, a.diff) : '',
+        rank: a ? a.rank : null, nAnswers: Object.keys(S.answers[S.qi] || {}).length
+      };
     }
     if (S.phase === 'scores' || S.phase === 'end') {
       const r = ranking();
@@ -161,8 +283,21 @@
 
   // ---------- Spelflöde ----------
   function setPhase(p) { S.phase = p; save(); render(); broadcast(); }
+  function shuffle(n) {
+    const a = [...Array(n).keys()];
+    if (n < 2) return a;
+    do {
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    } while (a.every((x, i) => x === i));                       // aldrig redan rätt ordning
+    return a;
+  }
+  // Ordningsfrågans alternativ i den blandade ordning som visas (samma för alla)
+  function shownItems(qi) { const it = orderItems(QS[qi]), p = (S.perm || {})[qi] || it.map((_, i) => i); return p.map(i => it[i]); }
   function startQuestion(i) {
     S.qi = i; S.qStart = Date.now(); S.answers[i] = S.answers[i] || {};
+    S.perm = S.perm || {};
+    if (QS[i].type === 'order' && !S.perm[i]) S.perm[i] = shuffle(orderItems(QS[i]).length);
+    if (QS[i].type === 'words' && QS[i].scramble && !S.perm[i]) S.perm[i] = shuffle(wordLetters(QS[i]).length);
     setPhase('question');
   }
   function reveal() {
@@ -189,6 +324,14 @@
     grade(S.qi); save(); render(true); broadcast();
   }
 
+  function toggleWord(w) {
+    S.approved = S.approved || {};
+    const ap = S.approved[S.qi] = S.approved[S.qi] || [];
+    const i = ap.indexOf(w);
+    if (i >= 0) ap.splice(i, 1); else ap.push(w);
+    grade(S.qi); save(); render(true); broadcast();
+  }
+
   // ---------- Rendering ----------
   let lastKey = '', map = null;
   function render(force) {
@@ -209,6 +352,7 @@
     const rs = $('#reset');
     if (rs) rs.onclick = resetGame;
     document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => toggleText(el.dataset.toggle));
+    document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
   }
 
   function joinUrl() { return new URL('play.html?r=' + S.room, location.href).href; }
@@ -246,6 +390,14 @@
       body = `<div class="opts">${q.options.map((o, i) =>
         `<div class="opt" style="--c:${OPT_COLORS[i % 4]}"><span class="shape">${OPT_SHAPES[i % 4]}</span><span class="otext">${esc(o)}</span></div>`).join('')}</div>`;
     } else if (q.type === 'text') body = `<p class="hint big">✍️ Skriv ditt svar på mobilen</p>`;
+    else if (q.type === 'date') body = `<p class="hint big">📅 Ställ in ${{ day: 'datumet', month: 'månad och år', year: 'årtalet' }[datePrecision(q)]} på mobilen</p>`;
+    else if (q.type === 'number') body = `<p class="hint big">🔢 Skriv ${Array.isArray(q.answer) ? 'dina siffror' : 'din gissning'} på mobilen${q.unit ? ` (${esc(q.unit)})` : ''}</p>`;
+    else if (q.type === 'order') body = `<div class="olist">${q.ends ? `<div class="oend">${esc(q.ends[0])}</div>` : ''}
+      ${shownItems(S.qi).map(x => `<div class="oitem tv">${esc(x.text)}</div>`).join('')}
+      ${q.ends ? `<div class="oend">${esc(q.ends[1])}</div>` : ''}</div>
+      <p class="hint">🔀 Dra alternativen i rätt ordning på mobilen</p>`;
+    else if (q.type === 'words') body = `<div class="tiles">${tiles(S.qi).map(c => `<span class="tile">${esc(c)}</span>`).join('')}</div>
+      <p class="hint center">🔤 Bilda ord på mobilen · minst ${wordMin(q)} bokstäver · längre ord ger fler ordpoäng${q.unique !== false ? ' · ord som bara du hittar ger dubbelt' : ''} · bäst får ${q.maxPoints || 1500} p</p>`;
     else body = `<p class="hint big">📍 Sätt ut en kartnål på mobilen</p>`;
     return `<div class="qwrap">${head(q)}
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
@@ -275,26 +427,91 @@
           <span class="aname">${esc(pl(pid).name)}</span><span class="aval">${esc(A[pid].value)}</span>
           <span class="amark">${A[pid].correct ? '✓' : '✗'}</span></button>`).join('') || '<p class="hint">Inga svar</p>'}</div>
         <p class="hint">Klicka på ett svar för att ändra rätt/fel</p>`;
-    } else {
-      const ids = Object.keys(A).sort((a, b) => A[a].km - A[b].km);
+    } else if (q.type === 'map') {
+      const ids = shown(q);
       body = `<div class="mapwrap"><div id="map"></div>
         <ol class="maplist">${ids.map(pid => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
-          <b>${esc(pl(pid).name)}</b><span>${fmtKm(A[pid].km)}</span><span class="pts">+${A[pid].points}</span></li>`).join('') || '<li>Inga nålar</li>'}</ol></div>`;
+          <b>${esc(pl(pid).name)}</b><span>${fmtKm(A[pid].km)}</span><span class="pts">+${A[pid].points}</span></li>`).join('') || '<li>Inga nålar</li>'}</ol></div>${summary(q)}`;
+    } else if (q.type === 'words') {
+      const ids = shown(q), found = new Map();
+      for (const pid in A) for (const w of validWords(S.qi, A[pid])) {
+        if (!found.has(w)) found.set(w, []);
+        found.get(w).push(pl(pid).name);
+      }
+      const longest = [...found.keys()].sort((a, b) => b.length - a.length || a.localeCompare(b, 'sv')).slice(0, 8);
+      const missed = (q.words || []).map(normWord).filter(w => !found.has(w) && w.length >= Math.max(5, wordMin(q))).slice(0, 10);
+      const unknown = {};
+      for (const pid in A) for (const w of A[pid].bad) unknown[w] = (unknown[w] || 0) + 1;
+      const ap = approved(S.qi), unk = Object.keys(unknown).sort();
+      body = `<div class="wordgrid">
+        <ol class="maplist">${ids.map(pid => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+          <b>${esc(pl(pid).name)}</b><span>${A[pid].count} ord · ${A[pid].raw} ordp.</span><span class="pts">+${A[pid].points} <small>${esc((A[pid].longest || '').toUpperCase())}</small></span></li>`).join('') || '<li>Inga ord</li>'}</ol>
+        <div class="wcol"><h3>Längsta orden</h3>${longest.map(w => `<div class="wrow"><b>${esc(w.toUpperCase())}</b><span>${esc(found.get(w).join(', '))}</span></div>`).join('') || '<p class="hint">Inga ord</p>'}</div>
+        <div class="wcol"><h3>Ingen hittade</h3><div class="wchips">${missed.map(w => `<span class="wchip">${esc(w.toUpperCase())}</span>`).join('')}</div>
+          ${unk.length ? `<h3>Finns inte i ordlistan</h3><div class="wchips">${unk.map(w => `<button class="wchip unk ${ap.includes(w) ? 'ok' : ''}" data-approve="${esc(w)}">${ap.includes(w) ? '✓ ' : ''}${esc(w.toUpperCase())}${unknown[w] > 1 ? ` ×${unknown[w]}` : ''}</button>`).join('')}</div>
+          <p class="hint">Klicka på ett ord för att godkänna det</p>` : ''}</div>
+      </div>${summary(q)}`;
+    } else if (q.type === 'order') {
+      const ids = shown(q), n = orderItems(q).length;
+      body = `<div class="mapwrap"><div class="olist">${q.ends ? `<div class="oend">${esc(q.ends[0])}</div>` : ''}
+          ${orderItems(q).map((x, i) => `<div class="oitem tv right"><span class="onum">${i + 1}</span><span class="otxt">${esc(x.text)}</span>${x.info ? `<span class="oinfo">${esc(x.info)}</span>` : ''}</div>`).join('')}
+          ${q.ends ? `<div class="oend">${esc(q.ends[1])}</div>` : ''}</div>
+        <ol class="maplist">${ids.map(pid => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+          <b>${esc(pl(pid).name)}</b><span>${A[pid].right}/${n} rätt</span><span class="pts">+${A[pid].points}</span></li>`).join('') || '<li>Inga svar</li>'}</ol></div>${summary(q)}`;
+    } else {
+      // datum och siffror: tidslinje/tallinje + lista
+      const ids = shown(q), multi = q.type === 'number' && Array.isArray(q.answer);
+      const val = pid => q.type === 'date' ? dateUnits(q, A[pid].value) : A[pid].value;
+      const sub = pid => q.type === 'date' ? fmtDateDiff(q, A[pid].diff) : A[pid].diff === 0 ? 'exakt rätt' : `${fmtNum(A[pid].diff)} ifrån`;
+      body = `${multi ? '' : lineHTML(q, ids, val)}
+        <ol class="maplist cols">${ids.map((pid, i) => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+          <b>${i + 1}. ${esc(pl(pid).name)}</b><span>${esc(fmtValue(q, A[pid].value))}</span><span class="pts">+${A[pid].points} <small>${esc(sub(pid))}</small></span></li>`).join('') || '<li>Inga svar</li>'}</ol>${summary(q)}`;
     }
     return `<div class="qwrap reveal">${head(q)}
       <h2 class="qtext small">${esc(q.text)}</h2>
       ${q.type === 'map' ? `<div class="answer">⭐ ${esc(q.target.name)}</div>` : ''}
+      ${q.type === 'date' || q.type === 'number' ? `<div class="answer">Rätt svar: <b>${esc(answerText(q))}</b></div>` : ''}
+      ${q.type === 'order' ? `<div class="answer">Rätt ordning:</div>` : ''}
+      ${q.type === 'words' ? `<div class="answer">Längsta möjliga: <b>${esc(answerText(q))}</b> · ${wordSet(q).size} ord i ordlistan</div>` : ''}
       ${body}
       <div class="ctrl"><button class="btn" id="go">Visa ställning</button></div></div>`;
+  }
+
+  function shown(q) { const ids = closest(S.qi), n = topN(q); return n ? ids.slice(0, n) : ids; }
+  function summary(q) {
+    const A = S.answers[S.qi] || {}, all = Object.keys(A).length, n = topN(q);
+    if (!n || all <= n) return '';
+    const got = Object.values(A).filter(a => a.points > 0).length;
+    return `<p class="hint">Topp ${n} av ${all} svar · ${got} av ${all} fick poäng · alla ser sin placering på mobilen</p>`;
+  }
+  // Horisontell tidslinje/tallinje med rätt svar och gästernas svar
+  function lineHTML(q, ids, val) {
+    const A = S.answers[S.qi] || {};
+    const correct = q.type === 'date' ? dateUnits(q, q.answer) : q.answer;
+    const xs = ids.map(val).concat([correct]);
+    let lo = Math.min(...xs), hi = Math.max(...xs);
+    if (hi === lo) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.06, allPos = xs.every(x => x >= 0);
+    lo -= pad; hi += pad;
+    if (q.type === 'number' && allPos) lo = Math.max(lo, 0);
+    const pos = x => ((x - lo) / (hi - lo) * 100).toFixed(2);
+    const lbl = x => q.type === 'number' ? fmtNum(x) : unitsLabel(q, x);
+    const dots = ids.map((pid, i) => {
+      const p = S.players[pid] || { name: '?', team: 0 };
+      return `<div class="ldot ${i % 2 ? 'up2' : 'up'}" style="left:${pos(val(pid))}%;--c:${TEAM_COLORS[p.team % 4]}"><span>${esc(p.name)}</span></div>`;
+    }).join('');
+    return `<div class="line"><div class="laxis"></div>${dots}
+      <div class="lstar" style="left:${pos(correct)}%">⭐<span>${esc(answerText(q))}</span></div>
+      <span class="lend l">${esc(lbl(Math.round(lo)))}</span><span class="lend r">${esc(lbl(Math.round(hi)))}</span></div>`;
   }
 
   function drawMap(q) {
     if (typeof L === 'undefined') return;
     const A = S.answers[S.qi] || {};
     map = L.map('map', { zoomControl: false, attributionControl: true });
-    L.tileLayer(OSM_URL, { attribution: OSM_ATTR, maxZoom: 18 }).addTo(map);
+    mapLayer(q.revealStyle || Q.revealStyle || 'labels', Q.cartoKey).addTo(map);
     const t = [q.target.lat, q.target.lng], pts = [t];
-    for (const pid in A) {
+    for (const pid of shown(q)) {
       const p = S.players[pid] || { name: '?', team: 0 }, a = A[pid], ll = [a.value.lat, a.value.lng];
       const col = TEAM_COLORS[p.team % 4];
       L.polyline([t, ll], { color: col, weight: 3, dashArray: '6 8' }).addTo(map);
@@ -337,8 +554,12 @@
     if (an && S.phase === 'question') {
       const A = S.answers[S.qi] || {};
       const ids = Object.keys(S.players).filter(pid => conns.has(pid) || A[pid]);
-      an.innerHTML = `<div class="count">${Object.keys(A).length} / ${ids.length} har svarat</div>` +
-        ids.map(pid => `<span class="chip ${A[pid] ? 'done' : ''}" style="--c:${TEAM_COLORS[S.players[pid].team % 4]}">${A[pid] ? '✓ ' : ''}${esc(S.players[pid].name)}</span>`).join('');
+      an.innerHTML = (QS[S.qi].type === 'words'
+        ? `<div class="count">Antal ord · ${Object.values(A).filter(a => a.done).length} / ${ids.length} är klara</div>`
+        : `<div class="count">${Object.keys(A).length} / ${ids.length} har svarat</div>`) +
+        (QS[S.qi].type === 'words'
+          ? ids.map(pid => `<span class="chip ${A[pid] && A[pid].done ? 'done' : ''}" style="--c:${TEAM_COLORS[S.players[pid].team % 4]}">${A[pid] && A[pid].done ? '✓ ' : ''}${esc(S.players[pid].name)} · ${A[pid] ? A[pid].value.length + A[pid].bad.length : 0}</span>`).join('')
+          : ids.map(pid => `<span class="chip ${A[pid] ? 'done' : ''}" style="--c:${TEAM_COLORS[S.players[pid].team % 4]}">${A[pid] ? '✓ ' : ''}${esc(S.players[pid].name)}</span>`).join(''));
     }
     tick();
   }
