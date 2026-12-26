@@ -48,9 +48,9 @@
 //      scramble: true blandar bokstäverna i stället för att visa ordet. Ge gott om tid (60–120 s).
 //
 //  Kartnål kan också ha  mapStyle  (kartan på mobilen) och  revealStyle  (kartan på TV:n vid svaret):
-//      'borders'   ljusgrå karta med landsgränser, inga namn (standard på mobilen)
+//      'borders'   ljusgrå karta med landsgränser, inga namn
 //      'dark'      mörkgrå karta med landsgränser, inga namn
-//      'carto' / 'carto-dark'  färgkarta / mörk karta utan namn från CARTO – kräver
+//      'carto' / 'carto-dark'  färgkarta (standard på mobilen) / mörk karta utan namn från CARTO – kräver
 //                  en gratis nyckel från carto.com/basemaps/apikey i cartoKey nedan
 //      'relief'    terräng utan gränser och namn (svårast)
 //      'satellite' satellitbild utan gränser och namn
@@ -69,7 +69,7 @@ window.QUIZ = {
   teams: ['Raketerna', 'Bubbelgänget'],   // 2–4 lag
   teamScoring: 'sum',                     // 'sum' eller 'average' (bra om lagen är olika stora)
   showTop: 0,                             // 0 = visa alla svar på TV:n, 3 = bara topp 3
-  mapStyle: 'borders',                    // kartnål på mobilen: 'borders', 'dark', 'relief', 'satellite' eller 'labels'
+  mapStyle: 'carto',                      // kartnål på mobilen: 'carto', 'carto-dark', 'borders', 'dark', 'relief', 'satellite' eller 'labels'
   revealStyle: 'labels',                  // kartan på TV:n vid svaret
   cartoKey: 'cb1_5vk6_1_446233c8ab8c6a5fa739bf1c',                           // bara för 'carto'/'carto-dark'
 
