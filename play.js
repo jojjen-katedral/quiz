@@ -45,7 +45,7 @@
   function netStep(msg) {
     const el = $('#netstep'); if (el) el.textContent = msg + (attempts > 1 ? ` (försök ${attempts})` : '');
     const h = $('#nethelp');
-    if (h && attempts >= 3) h.innerHTML = 'Tips: kolla att TV:n visar <b>Online</b> och samma kod. Prova att sätta mobilen på samma wifi som TV:n – eller stäng av wifi och använd mobildata. Gästnät och skol-/jobbnät blockerar ibland anslutningen.';
+    if (h && attempts >= 2) h.innerHTML = '<b>Tips: stäng av wifi på mobilen och använd mobildata.</b> Vissa wifi-nät blockerar kontakten mellan mobilen och TV:n. Kolla också att TV:n visar Online och samma kod.';
   }
   function screenJoin() {
     editing = true; lastKey = '';
