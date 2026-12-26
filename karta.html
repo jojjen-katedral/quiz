@@ -32,6 +32,34 @@
   <script src="questions.js"></script>
   <script src="common.js"></script>
   <script>
+    // ?fraga=N visar kartfråga nr N (som i quizet) med rätt nål – på mobilens karta och TV:ns svarskarta
+    const QZ = window.QUIZ || { questions: [] };
+    const mapQs = QZ.questions.map((q, i) => ({ q, n: i + 1 })).filter(x => x.q.type === 'map');
+    const head = document.querySelector('header');
+    head.insertAdjacentHTML('beforeend', '<span style="margin-left:1em;color:#a9a6c4">Kartfrågor i quizet:</span>' +
+      mapQs.map(x => `<a href="?fraga=${x.n}"><button>${x.n}. ${x.q.target.name}</button></a>`).join(''));
+    const fq = +new URLSearchParams(location.search).get('fraga');
+    const one = QZ.questions[fq - 1];
+    if (one && one.type === 'map') {
+      document.querySelector('h1').textContent = `Fråga ${fq}: ${one.target.name}`;
+      const grid = document.getElementById('grid');
+      const styles = [['Mobilen (där man sätter nålen)', one.mapStyle || QZ.mapStyle], ['TV:n vid svaret', one.revealStyle || QZ.revealStyle || 'labels']];
+      const ll = [one.target.lat, one.target.lng], z = Math.max(one.zoom || 2, 6);
+      const ms = styles.map(([label, st]) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell'; cell.style.height = '80vh';
+        cell.innerHTML = `<div class="map"></div><div class="tag">${label} <small>– ${mapStyleName(st)}</small></div>`;
+        grid.appendChild(cell);
+        const m = L.map(cell.firstChild).setView(ll, z);
+        mapLayer(st, QZ.cartoKey).addTo(m);
+        L.circleMarker(ll, { radius: 10, color: '#fff', weight: 3, fillColor: '#f5c84c', fillOpacity: 1 }).addTo(m);
+        return m;
+      });
+      let sync = false;
+      ms.forEach(m => m.on('move', () => { if (sync) return; sync = true; ms.forEach(o => o !== m && o.setView(m.getCenter(), m.getZoom(), { animate: false })); sync = false; }));
+      document.querySelectorAll('header button[data-v]').forEach(b => b.remove());
+      throw 'klar';   // hoppa över jämförelsen av alla stilar
+    }
     const info = {
       borders: 'gränser, inga namn',
       dark: 'mörk, gränser, inga namn',
