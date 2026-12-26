@@ -157,7 +157,7 @@
     if (!s.answered) { icon = '⌛'; title = 'Inget svar'; }
     else if (q.type === 'words') {
       icon = r.rank === 1 ? '🏆' : r.points > 0 ? '👏' : '🙈';
-      title = r.rank === 1 ? 'Flest ordpoäng!' : r.points > 0 ? 'Bra jobbat!' : 'Inga godkända ord';
+      title = r.rank === 1 ? (q.mode === 'longest' ? 'Längst ord!' : 'Flest ordpoäng!') : r.points > 0 ? 'Bra jobbat!' : 'Inga godkända ord';
     }
     else if (closest) {
       icon = r.points >= 1000 ? '🎯' : r.points >= 800 ? '🔥' : r.points > 0 ? '👍' : '🙈';
@@ -170,7 +170,7 @@
       if (q.type === 'date') detail = `Du svarade ${esc(r.myText)} · ${esc(r.diffText)}`;
       if (q.type === 'number') detail = `Du svarade ${esc(r.myText)}`;
       if (q.type === 'order') detail = `${r.right} av ${q.items.length} på rätt plats`;
-      if (q.type === 'words') detail = `Du hittade ${r.count} godkända ord (${r.raw} ordpoäng)${r.longest ? ` · längsta: ${esc(r.longest.toUpperCase())}` : ''}`;
+      if (q.type === 'words') detail = q.mode === 'longest' ? `Ditt längsta ord: ${esc((r.longest || '–').toUpperCase())} (${r.raw} bokstäver)` : `Du hittade ${r.count} godkända ord (${r.raw} ordpoäng)${r.longest ? ` · längsta: ${esc(r.longest.toUpperCase())}` : ''}`;
     }
     const rank = s.answered && closest && r.rank ? `<p class="muted">Plats ${r.rank} av ${r.nAnswers}</p>` : '';
     return `<div class="pcard center ${ok ? 'good' : 'bad'}"><div class="big">${icon}</div><h2>${title}</h2>
@@ -351,7 +351,7 @@
       bad.slice().reverse().map(w => `<span class="wchip unk" title="Finns inte i ordlistan – värden kan godkänna det">${esc(w.toUpperCase())}?</span>`).join('');
   }
   function onWordRes(d) {
-    const msg = { ok: `✓ ${d.w.toUpperCase()} · ${d.base} ordpoäng`, unknown: `${d.w.toUpperCase()} finns inte i ordlistan (värden kan godkänna det)`, dup: 'Redan inskickat', letters: 'Det går inte att bilda av bokstäverna', short: 'För kort ord' }[d.status];
+    const msg = { ok: d.longest ? `✓ ${d.w.toUpperCase()} · ${d.w.length} bokstäver` : `✓ ${d.w.toUpperCase()} · ${d.base} ordpoäng`, unknown: `${d.w.toUpperCase()} finns inte i ordlistan (värden kan godkänna det)`, dup: 'Redan inskickat', letters: 'Det går inte att bilda av bokstäverna', short: 'För kort ord' }[d.status];
     wmsg(msg, d.status === 'ok' ? 'ok' : 'no');
   }
 

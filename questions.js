@@ -46,6 +46,7 @@
 //      +500 om alla bokstäver används (fullBonus). Det blir ordpoäng: den som har flest
 //      får maxPoints (standard 1500) och övriga i proportion, så en ordjakt väger som 1–2 frågor.
 //      scramble: true blandar bokstäverna i stället för att visa ordet. Ge gott om tid (60–120 s).
+//      mode: 'longest' = bara varje spelares längsta ord räknas; längst får maxPoints, övriga i proportion.
 //
 //  Kartnål kan också ha  mapStyle  (kartan på mobilen) och  revealStyle  (kartan på TV:n vid svaret):
 //      'borders'   ljusgrå karta med landsgränser, inga namn
@@ -81,107 +82,99 @@ window.QUIZ = {
   cartoKey: 'cb1_5vk6_1_446233c8ab8c6a5fa739bf1c',                           // bara för 'carto'/'carto-dark'
 
   questions: [
+    // ===== 1. Maduro grips i Caracas =====
     {
-      type: 'choice',
-      text: 'I vilket land firas nyår allra först?',
-      options: ['Nya Zeeland', 'Kiribati', 'Japan', 'Australien'],
-      answer: 1,
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/caracas.jpg',
+      target: { lat: 10.4415, lng: -66.9059, name: 'Caracas, Venezuela (Fuerte Tiuna)' },
+      center: [20, 0], zoom: 2, maxKm: 1500,
+      mapStyle: 'relief',
+      time: 40
+    },
+    {
+      type: 'choice', text: 'Vilken av flaggorna är Venezuelas?',
+      images: ['bilder/flagga-a.svg', 'bilder/flagga-b.svg', 'bilder/flagga-c.svg', 'bilder/flagga-d.svg'],
+      answer: 2,            // A Colombia, B Ecuador, C Venezuela, D Bolivia
       time: 20
     },
     {
-      type: 'map',
-      text: 'Var släpps den berömda nyårskulan vid midnatt?',
-      target: { lat: 40.7580, lng: -73.9855, name: 'Times Square, New York' },
-      center: [35, -20],
-      zoom: 2,
-      maxKm: 3000,
+      type: 'choice', text: 'Vad heter vicepresidenten som tog över efter Nicolás Maduro?',
+      options: ['María Corina Machado', 'Delcy Rodríguez', 'Cilia Flores', 'Navi Pillay'],
+      answer: 1, time: 20
+    },
+    // ===== 2. OS: de svenska längdskidåkarna =====
+    {
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/langd-damer.jpg',
+      target: { lat: 46.288, lng: 11.509, name: 'Tesero, Val di Fiemme (Italien)' },
+      center: [20, 0], zoom: 2, maxKm: 500,
+      time: 40
+    },
+    // (Bild 5 – följdfrågan "Hur många …" är inte färdig i presentationen)
+    // ===== 3. Det nya kattdjuret från Bolivia =====
+    {
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/tilcayo.jpg',
+      target: { lat: -16.212, lng: -67.745, name: 'Senda Verde, Yungas (Bolivia)' },
+      center: [20, 0], zoom: 2, maxKm: 1500,
+      mapStyle: 'relief',
       time: 40
     },
     {
-      type: 'text',
-      text: 'Vilken dikt läses traditionellt upp på Skansen vid tolvslaget?',
-      answer: 'Nyårsklockan',
-      accept: ['ring klocka ring'],
-      time: 30
+      type: 'choice', text: 'Lejon, tiger, leopard och jaguar hör till samma släkte – vilket?',
+      options: ['Leo', 'Panthera', 'Tigris', 'Lynx'],
+      answer: 1, time: 20
     },
     {
-      type: 'choice',
-      text: 'Hur många vindruvor äter man i Spanien vid tolvslaget?',
-      options: ['7', '10', '12', '15'],
-      answer: 2,
-      time: 15
+      type: 'choice', text: 'Ungefär hur många helt nya däggdjursarter beskrivs per år (inte uppdelningar av redan kända arter)?',
+      options: ['0–5', 'ca 15', 'ca 45', 'ca 65'],
+      answer: 2, time: 20
     },
+    // ===== 4. Sverige–Tunisien i fotbolls-VM =====
     {
-      type: 'map',
-      text: 'Peka ut Skansen!',
-      target: { lat: 59.3262, lng: 18.1036, name: 'Skansen, Stockholm' },
-      center: [62, 16],
-      zoom: 4,
-      maxKm: 400,
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/sverige-tunisien.jpg',
+      target: { lat: 25.669, lng: -100.2445, name: 'Estadio BBVA, Monterrey (Mexiko)' },
+      center: [20, 0], zoom: 2, maxKm: 1500,
+      mapStyle: 'relief',
       time: 40
     },
     {
-      type: 'text',
-      text: 'Vad kallas nyårsafton i Skottland?',
-      answer: 'Hogmanay',
-      time: 30
-    },
-
-    // ----- Exempel på de nya frågetyperna -----
-    {
-      type: 'date',
-      text: 'Vilket datum greps Nicolás Maduro i Caracas?',
-      answer: '2026-01-03',
-      precision: 'day',
-      min: '2026-01-01', max: '2026-12-31', start: '2026-06-15',
-      maxDiff: 60,          // 60 dagar fel = 0 p
-      time: 30
-    },
-    {
-      type: 'number',
-      text: 'Vad slutade Sveriges VM-premiär mot Tunisien?',
-      answer: [5, 1],
-      labels: ['Sverige', 'Tunisien'],
-      min: 0,
-      maxDiff: 3,           // 3 mål fel i ett fält = 0 p för det fältet
-      time: 30
-    },
-    {
-      type: 'order',
-      text: 'Sätt händelserna under 2026 i rätt ordning!',
+      type: 'order', text: 'Rangordna VM:s fyra bästa lag!',
       items: [
-        { text: 'Maduro grips i Caracas', info: '3 jan' },
-        { text: 'OS i Milano–Cortina invigs', info: '6 feb' },
-        { text: 'Eurovisionfinalen i Wien', info: '16 maj' },
-        { text: 'Fotbolls-VM-finalen', info: '19 juli' }
+        { text: 'Spanien', info: 'Guld – 1–0 e.fl. mot Argentina' },
+        { text: 'Argentina', info: 'Silver' },
+        { text: 'England', info: 'Brons – 6–4 mot Frankrike' },
+        { text: 'Frankrike', info: 'Fyra' }
       ],
-      ends: ['Tidigast', 'Senast'],
+      ends: ['Etta', 'Fyra'], time: 30
+    },
+    {
+      type: 'text', text: 'Vem sjöng ”Dai Dai” tillsammans med Shakira?',
+      answer: 'Burna Boy', accept: ['Burna'], time: 30
+    },
+    {
+      type: 'text', text: 'Nämn en av artisterna på VM:s officiella hymn ”DNA”',
+      answer: 'Andrea Bocelli / David Guetta / Megan Thee Stallion / EJAE',
+      accept: ['Andrea Bocelli', 'Bocelli', 'David Guetta', 'Guetta', 'Megan Thee Stallion', 'Megan', 'EJAE'],
+      time: 30
+    },
+    // ===== 5. Hormuzsundet =====
+    {
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/hormuz.jpg',
+      target: { lat: 26.2, lng: 56.25, name: 'Musandam (Khasab), Oman' },
+      center: [20, 0], zoom: 2, maxKm: 1000,
+      mapStyle: 'relief',
       time: 40
     },
     {
-      type: 'date',
-      text: 'Vilket år tog Sverige sin största VM-seger, 8–0 mot Kuba?',
-      answer: 1938,
-      precision: 'year',
-      maxDiff: 30,
-      time: 25
-    },
-    {
-      type: 'number',
-      text: 'Ungefär hur många helt nya däggdjursarter beskrivs per år?',
-      answer: 40,
-      unit: 'arter',
-      maxDiff: '75%',
-      time: 25
+      type: 'choice', text: 'Vilket land tillhör spetsen på halvön som avgränsar Hormuzsundet från söder?',
+      options: ['Förenade Arabemiraten', 'Oman', 'Qatar', 'Bahrain'],
+      answer: 1, time: 20
     },
     {
       type: 'words',
-      text: 'Ordjakt! Bilda så många ord du kan av bokstäverna i HORMUZSUNDET',
+      text: 'Bilda det längsta ordet du kan av bokstäverna i HORMUZSUNDET',
       letters: 'HORMUZSUNDET',
-      minLength: 3,
-      maxPoints: 1500,
-      time: 90,
-      // 457 godkända ord (svensk rättstavningsordlista, granskad), vanligast först
+      mode: 'longest',       // bara längsta ordet räknas
+      minLength: 3, maxPoints: 1000, time: 60,
+      // godkända ord (svensk rättstavningsordlista, granskad), vanligast först – längst: husmodern, husnumret
       words: [
         'det', 'som', 'med', 'den', 'men', 'hur', 'mer', 'hon', 'under', 'mot', 'ser', 'dem', 'sen', 'dom', 'ner',
         'ens', 'hem', 'runt', 'stor', 'tre', 'mest', 'hos', 'ute', 'emot', 'ord', 'tro', 'tur', 'hus', 'rum', 'ont',
@@ -222,6 +215,56 @@ window.QUIZ = {
         'remonts', 'romens', 'ronds', 'rundhets', 'rusen', 'stoden', 'suturen', 'tonsur', 'undrets', 'urdum', 'urens',
         'urhems', 'uterums', 'utrums', 'zoners', 'zons'
       ]
+    },
+    // ===== 6. Eurovision i Wien =====
+    {
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/eurovision-dara.jpg',
+      target: { lat: 48.2025, lng: 16.3332, name: 'Wiener Stadthalle, Wien' },
+      center: [20, 0], zoom: 2, maxKm: 600,
+      mapStyle: 'relief',
+      time: 40
+    },
+    // Spela låten själv (Spotify) under frågorna nedan
+    {
+      type: 'text', text: 'Den här låten var årets mest spelade på Spotify i världen. Vad heter artisten?',
+      answer: 'Djo', accept: ['Joe Keery'], time: 30
+    },
+    {
+      type: 'text', text: 'Från vilken tv-serie, som tog slut i år, är artisten känd?',
+      answer: 'Stranger Things', time: 30
+    },
+    // Medley: gamla låtar som fick nytt liv på topplistorna. Värden kan godkänna svar på TV:n.
+    {
+      type: 'text', text: 'Medley, låt 1 av 5: vad heter låten?',
+      answer: 'Beauty and a Beat – Justin Bieber och Nicki Minaj', accept: ['Beauty and a Beat'], time: 30
+    },
+    {
+      type: 'text', text: 'Medley, låt 2 av 5: vad heter låten?',
+      answer: 'Lush Life – Zara Larsson', accept: ['Lush Life'], time: 30
+    },
+    {
+      type: 'text', text: 'Medley, låt 3 av 5: vad heter låten?',
+      answer: 'The One That Got Away – Katy Perry', accept: ['The One That Got Away'], time: 30
+    },
+    {
+      type: 'text', text: 'Medley, låt 4 av 5: vad heter låten?',
+      answer: 'Billie Jean – Michael Jackson', accept: ['Billie Jean'], time: 30
+    },
+    {
+      type: 'text', text: 'Medley, låt 5 av 5: vad heter låten?',
+      answer: 'Iris – The Goo Goo Dolls', accept: ['Iris'], time: 30
+    },
+    // ===== 7. Sveriges nya regering =====
+    {
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/regeringen.jpg',
+      target: { lat: 59.3268, lng: 18.0717, name: 'Stockholms slott' },
+      center: [59.329, 18.068], zoom: 13, maxKm: 2,
+      time: 40   // OBS: platsen är ett antagande – ändra till där bilden faktiskt är tagen
+    },
+    {
+      type: 'number', text: 'Hur många dagar tog det mellan valet och att Ulf Kristersson valdes till statsminister igen?',
+      answer: 78, unit: 'dagar', min: 0, maxDiff: 30, time: 30
     }
   ]
+
 };

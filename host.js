@@ -5,11 +5,78 @@
   // Bildalternativ: flervalsfråga med images – alternativen heter A, B, C, D om inget annat anges
   QS.forEach(q => { if (q.type === 'choice' && Array.isArray(q.images) && !q.options) q.options = q.images.map((_, i) => 'ABCDEFGH'[i]); });
   const LETTERS = 'ABCDEFGH';
+
+  // ---------- Bilder från en mapp på datorn ----------
+  // Bilderna (t.ex. pressbilder) publiceras aldrig: värden väljer en mapp på datorn
+  // (gärna Google Drive-mappen) en gång. Filerna sparas i webbläsaren (IndexedDB)
+  // och används när questions.js nämner samma filnamn, t.ex. image: 'bilder/caracas.jpg'.
+  const localImgs = new Map();                                   // filnamn → objekt-URL
+  const imgName = p => String(p || '').split('/').pop().toLowerCase();
+  function imgSrc(p) { return localImgs.get(imgName(p)) || p; }
+  function neededImgs() {
+    const s = new Set();
+    QS.forEach(q => { if (q.image) s.add(q.image); (q.images || []).forEach(x => s.add(x)); });
+    return [...s];
+  }
+  const imgOk = {};                                               // sökväg → true/false (laddas den?)
+  function checkImgs() {
+    neededImgs().forEach(p => {
+      const im = new Image();
+      im.onload = () => { imgOk[p] = true; imgStatus(); };
+      im.onerror = () => { imgOk[p] = false; imgStatus(); };
+      im.src = imgSrc(p);
+    });
+  }
+  function imgStatus() {
+    const el = $('#imgstatus'); if (!el) return;
+    const all = neededImgs(), missing = all.filter(p => imgOk[p] === false);
+    const done = all.filter(p => imgOk[p] === true).length;
+    el.innerHTML = !all.length ? '' : `🖼 Bilder: <b>${done} av ${all.length}</b> klara` +
+      (missing.length ? ` · saknas: ${missing.map(p => esc(imgName(p))).join(', ')}` : ' ✓') +
+      (localImgs.size ? ` · ${localImgs.size} från datorn` : '');
+  }
+  function idb() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('nyarsquiz-bilder', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('files');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  async function loadLocalImgs() {
+    try {
+      const db = await idb(), st = db.transaction('files').objectStore('files');
+      await new Promise(res => {
+        const c = st.openCursor();
+        c.onsuccess = () => {
+          const cur = c.result; if (!cur) return res();
+          localImgs.set(cur.key, URL.createObjectURL(cur.value)); cur.continue();
+        };
+        c.onerror = () => res();
+      });
+    } catch (e) { }
+    checkImgs(); if (S.phase !== 'lobby') render(true);
+  }
+  async function pickImgs(files) {
+    const imgs = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|svg)$/i.test(f.name));
+    if (!imgs.length) return;
+    try {
+      const db = await idb(), tx = db.transaction('files', 'readwrite');
+      imgs.forEach(f => tx.objectStore('files').put(f, f.name.toLowerCase()));
+      await new Promise(res => { tx.oncomplete = res; tx.onerror = res; });
+    } catch (e) { }
+    imgs.forEach(f => { const k = f.name.toLowerCase(); if (localImgs.has(k)) URL.revokeObjectURL(localImgs.get(k)); localImgs.set(k, URL.createObjectURL(f)); });
+    checkImgs();
+  }
+  async function clearImgs() {
+    if (!confirm('Glöm bilderna som valts från datorn?')) return;
+    try { const db = await idb(), tx = db.transaction('files', 'readwrite'); tx.objectStore('files').clear(); } catch (e) { }
+    localImgs.forEach(u => URL.revokeObjectURL(u)); localImgs.clear(); checkImgs();
+  }
   // Bildalternativen på TV:n: bild med bokstav, färg och form i hörnet
   function imgOpts(q, extra) {
     return `<div class="iopts n${q.images.length}">${q.images.map((src, i) => {
       const e = extra ? extra(i) : { cls: '', html: '' };
-      return `<div class="iopt ${e.cls}" style="--c:${OPT_COLORS[i % 4]}"><img src="${esc(src)}" alt="">
+      return `<div class="iopt ${e.cls}" style="--c:${OPT_COLORS[i % 4]}"><img src="${esc(imgSrc(src))}" alt="">
         <span class="ilabel"><span class="shape">${e.mark || OPT_SHAPES[i % 4]}</span>${LETTERS[i]}${q.options[i] !== LETTERS[i] ? ' · ' + esc(q.options[i]) : ''}</span>${e.html}</div>`;
     }).join('')}</div>`;
   }
@@ -99,7 +166,7 @@
         else if (wordSet(q).has(w)) { a.value.push(w); status = 'ok'; }
         else { a.bad.push(w); status = 'unknown'; }
         a.ms = Date.now() - S.qStart;
-        send(c, { t: 'wordres', w, status, base: status === 'ok' ? wordBase(q, w) : 0 });
+        send(c, { t: 'wordres', w, status, base: status === 'ok' ? wordBase(q, w) : 0, longest: q.mode === 'longest' });
       }
       save(); sendState(pid); live();
       if (allAnswered()) setTimeout(() => { if (S.phase === 'question' && allAnswered()) reveal(); }, 1500);
@@ -198,7 +265,7 @@
         }
         a.count = ws.length;
         a.longest = ws.slice().sort((x, y) => y.length - x.length)[0] || '';
-        a.raw = pts;                        // ordpoäng; skalas om nedan
+        a.raw = q.mode === 'longest' ? a.longest.length : pts;   // ordpoäng (eller längsta ordets längd); skalas om nedan
       } else if (q.type === 'order') {
         a.right = a.value.filter((x, i) => x === i).length;
         a.points = Math.round(1000 * a.right / a.value.length);
@@ -266,7 +333,7 @@
     };
     if (q && (S.phase === 'question' || S.phase === 'reveal')) {
       v.q = { type: q.type, text: q.text, options: q.options, center: q.center, zoom: q.zoom, time: q.time,
-        mapStyle: q.mapStyle || Q.mapStyle, cartoKey: Q.cartoKey, precision: q.precision, min: q.min, max: q.max, start: q.start, bc: q.bc, unit: q.unit, step: q.step,
+        mode: q.mode, mapStyle: q.mapStyle || Q.mapStyle, cartoKey: Q.cartoKey, precision: q.precision, min: q.min, max: q.max, start: q.start, bc: q.bc, unit: q.unit, step: q.step,
         fields: q.type === 'number' ? (q.labels || numAnswers(q).map(() => '')) : undefined, ends: q.ends };
       if (q.type === 'order') v.q.items = shownItems(S.qi).map(x => x.text);
       if (q.type === 'words') { v.q.tiles = tiles(S.qi); v.q.minLength = wordMin(q); }
@@ -387,6 +454,9 @@
     const rs = $('#reset');
     if (rs) rs.onclick = resetGame;
     const tb = $('#test'); if (tb) tb.onclick = openTest;
+    ['imgdir', 'imgfiles'].forEach(id => { const el = $('#' + id); if (el) el.onchange = () => pickImgs(el.files); });
+    const ic = $('#imgclear'); if (ic) ic.onclick = clearImgs;
+    imgStatus();
     const ka = $('#kickall'); if (ka) ka.onclick = kickAll;
     document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => toggleText(el.dataset.toggle));
     document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
@@ -415,6 +485,10 @@
       <div class="side">
         <div id="teams" class="teams"></div>
         <button class="btn big" id="go">Starta quizet ▶</button>
+        <p class="hint" id="imgstatus"></p>
+        <p class="hint"><label class="link">välj bildmapp på datorn<input type="file" id="imgdir" webkitdirectory multiple hidden></label> ·
+          <label class="link">välj bildfiler<input type="file" id="imgfiles" accept="image/*" multiple hidden></label> ·
+          <button class="link" id="imgclear">glöm bilderna</button></p>
         <p class="hint">Mellanslag = nästa steg ·
           <button class="link" id="test">öppna testspelare</button> ·
           <button class="link" id="kickall">ta bort alla spelare</button> ·
@@ -436,12 +510,14 @@
       ${q.ends ? `<div class="oend">${esc(q.ends[1])}</div>` : ''}</div>
       <p class="hint">🔀 Dra alternativen i rätt ordning på mobilen</p>`;
     else if (q.type === 'words') body = `<div class="tiles">${tiles(S.qi).map(c => `<span class="tile">${esc(c)}</span>`).join('')}</div>
-      <p class="hint center">🔤 Bilda ord på mobilen · minst ${wordMin(q)} bokstäver · längre ord ger fler ordpoäng${q.unique !== false ? ' · ord som bara du hittar ger dubbelt' : ''} · bäst får ${q.maxPoints || 1500} p</p>`;
+      <p class="hint center">${q.mode === 'longest'
+        ? `🔤 Hitta det längsta ordet! Skicka gärna flera – ditt längsta räknas · längst får ${q.maxPoints || 1500} p`
+        : `🔤 Bilda ord på mobilen · minst ${wordMin(q)} bokstäver · längre ord ger fler ordpoäng${q.unique !== false ? ' · ord som bara du hittar ger dubbelt' : ''} · bäst får ${q.maxPoints || 1500} p`}</p>`;
     else body = `<p class="hint big">📍 Sätt ut en kartnål på mobilen</p>`;
-    return `<div class="qwrap">${head(q)}
+    return `<div class="qwrap ${q.image ? 'hasimg' : ''}">${head(q)}
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
       <h2 class="qtext">${esc(q.text)}</h2>
-      ${q.image ? `<img class="qimg" src="${esc(q.image)}" alt="">` : ''}
+      ${q.image ? `<img class="qimg ${['map', 'text', 'date', 'number'].includes(q.type) ? 'big' : ''}" src="${esc(imgSrc(q.image))}" alt="">` : ''}
       ${body}
       <div id="answered" class="answered"></div>
       <div class="ctrl"><button class="btn" id="go">Visa svar</button></div></div>`;
@@ -490,7 +566,7 @@
       const ap = approved(S.qi), unk = Object.keys(unknown).sort();
       body = `<div class="wordgrid">
         <ol class="maplist">${ids.map(pid => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
-          <b>${esc(pl(pid).name)}</b><span>${A[pid].count} ord · ${A[pid].raw} ordp.</span><span class="pts">+${A[pid].points} <small>${esc((A[pid].longest || '').toUpperCase())}</small></span></li>`).join('') || '<li>Inga ord</li>'}</ol>
+          <b>${esc(pl(pid).name)}</b><span>${q.mode === 'longest' ? `${A[pid].raw} bokstäver` : `${A[pid].count} ord · ${A[pid].raw} ordp.`}</span><span class="pts">+${A[pid].points} <small>${esc((A[pid].longest || '').toUpperCase())}</small></span></li>`).join('') || '<li>Inga ord</li>'}</ol>
         <div class="wcol"><h3>Längsta orden</h3>${longest.map(w => `<div class="wrow"><b>${esc(w.toUpperCase())}</b><span>${esc(found.get(w).join(', '))}</span></div>`).join('') || '<p class="hint">Inga ord</p>'}</div>
         <div class="wcol"><h3>Ingen hittade</h3><div class="wchips">${missed.map(w => `<span class="wchip">${esc(w.toUpperCase())}</span>`).join('')}</div>
           ${unk.length ? `<h3>Finns inte i ordlistan</h3><div class="wchips">${unk.map(w => `<button class="wchip unk ${ap.includes(w) ? 'ok' : ''}" data-approve="${esc(w)}">${ap.includes(w) ? '✓ ' : ''}${esc(w.toUpperCase())}${unknown[w] > 1 ? ` ×${unknown[w]}` : ''}</button>`).join('')}</div>
@@ -630,5 +706,6 @@
   setInterval(tick, 200);
   render(true);
   startPeer();
+  loadLocalImgs();
   window.__quizHost = { get S() { return S; }, next };   // för felsökning i konsolen
 })();

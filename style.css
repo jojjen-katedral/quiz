@@ -20,6 +20,7 @@ a { color: var(--gold); }
 .btn.alt { background: var(--card); color: var(--text); box-shadow: none; border: 1px solid var(--line); }
 .btn:disabled { opacity: .45; cursor: default; }
 .link { background: none; border: 0; color: var(--gold); text-decoration: underline; padding: 0; }
+label.link { cursor: pointer; display: inline; margin: 0; color: var(--gold); }
 .chip {
   display: inline-block; padding: .3em .8em; margin: .2em; border-radius: 999px;
   background: color-mix(in srgb, var(--c, #888) 25%, transparent); border: 2px solid var(--c, #888);
@@ -283,3 +284,8 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .reveal .iopt.wrong { opacity: .3; }
 .reveal .iopt.right { transform: scale(1.03); outline: 5px solid #fff; z-index: 1; }
 .pchoice.letter { font-size: 2.2em; justify-content: center; }
+
+/* Bildfrågor utan alternativ: bilden får ta platsen, den stora instruktionen blir liten */
+.qimg.big { flex: 0 1 56vh; min-height: 0; height: 56vh; margin-bottom: 12px; max-height: none; max-width: 100%; width: auto; object-fit: contain; }
+.qwrap.hasimg .hint.big { font-size: 1.1em; margin: .2em 0 0; }
+.qwrap.hasimg .qtext { margin-bottom: .3em; }
