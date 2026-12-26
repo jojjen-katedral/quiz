@@ -87,7 +87,6 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/caracas.jpg',
       target: { lat: 10.4415, lng: -66.9059, name: 'Caracas, Venezuela (Fuerte Tiuna)' },
       center: [20, 0], zoom: 2, maxKm: 1500,
-      mapStyle: 'relief',
       time: 40
     },
     {
@@ -114,7 +113,6 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Leopardus_tilcayo_(5x3_cropped).jpg',
       target: { lat: -16.212, lng: -67.745, name: 'Senda Verde, Yungas (Bolivia)' },
       center: [20, 0], zoom: 2, maxKm: 1500,
-      mapStyle: 'relief',
       time: 40
     },
     {
@@ -132,7 +130,6 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/sweden-1-0-tunisia-world-cup-2026-2048x1365.jpg',
       target: { lat: 25.669, lng: -100.2445, name: 'Estadio BBVA, Monterrey (Mexiko)' },
       center: [20, 0], zoom: 2, maxKm: 1500,
-      mapStyle: 'relief',
       time: 40
     },
     {
@@ -158,9 +155,9 @@ window.QUIZ = {
     // ===== 5. Hormuzsundet =====
     {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/2164f5c_ftp-1-iypayt9f8ynm-2026-04-22t102740z-371511109-rc2aukarz0lt-rtrmadp-3-iran-crisis-oman-hormuz.avif',
-      target: { lat: 26.2, lng: 56.25, name: 'Musandam (Khasab), Oman' },
+      target: { lat: 26.2, lng: 56.25, name: 'Hormuzsundet' },
       center: [20, 0], zoom: 2, maxKm: 1000,
-      mapStyle: 'relief',
+      revealStyle: 'carto',   // utan namn – nästa fråga gäller vilket land spetsen tillhör
       time: 40
     },
     {
@@ -221,7 +218,6 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/982299561_1628328699340555_4909057636591546457_n.jpg',
       target: { lat: 48.2025, lng: 16.3332, name: 'Wiener Stadthalle, Wien' },
       center: [20, 0], zoom: 2, maxKm: 600,
-      mapStyle: 'relief',
       time: 40
     },
     // Spela låten själv (Spotify) under frågorna nedan
