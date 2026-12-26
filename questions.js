@@ -66,6 +66,9 @@
 //      TV:n visar bilderna märkta A–D, mobilen bara knapparna A–D.
 //      Med options får bilderna även namn (visas på TV:n och mobilen) – utelämna det om namnen avslöjar svaret.
 //
+//  Alla typer kan ha  showMap: { lat, lng, zoom, center, style }  – en karta (utan namn) med en nål
+//      visas på TV:n under frågan, t.ex. som följdfråga till en kartfråga. center/style är valfria.
+//
 //  Alla typer kan ha  image: 'bilder/nagot.jpg'  som visas på TV:n.
 //  time = sekunder att svara.
 //  showTop: 3  (för hela quizet eller per fråga) visar bara de 3 bästa på TV:n
@@ -161,7 +164,8 @@ window.QUIZ = {
       time: 40
     },
     {
-      type: 'choice', text: 'Vilket land tillhör spetsen på halvön som avgränsar Hormuzsundet från söder?',
+      type: 'choice', text: 'I vilket land sitter nålen?',
+      showMap: { lat: 26.2, lng: 56.25, center: [25.75, 56.2], zoom: 7 },   // karta med gränser och nål, utan namn
       options: ['Förenade Arabemiraten', 'Oman', 'Qatar', 'Bahrain'],
       answer: 1, time: 20
     },

@@ -446,7 +446,7 @@
     if (map) { map.remove(); map = null; }
     const q = QS[S.qi];
     if (S.phase === 'lobby') app.innerHTML = lobbyHTML();
-    else if (S.phase === 'question') app.innerHTML = questionHTML(q);
+    else if (S.phase === 'question') { app.innerHTML = questionHTML(q); if (q.showMap) drawShowMap(q); }
     else if (S.phase === 'reveal') { app.innerHTML = revealHTML(q); if (q.type === 'map') drawMap(q); }
     else app.innerHTML = scoresHTML(S.phase === 'end');
     const go = $('#go');
@@ -514,11 +514,11 @@
         ? `🔤 Hitta det längsta ordet! Skicka gärna flera – ditt längsta räknas · längst får ${q.maxPoints || 1500} p`
         : `🔤 Bilda ord på mobilen · minst ${wordMin(q)} bokstäver · längre ord ger fler ordpoäng${q.unique !== false ? ' · ord som bara du hittar ger dubbelt' : ''} · bäst får ${q.maxPoints || 1500} p`}</p>`;
     else body = `<p class="hint big">📍 Sätt ut en kartnål på mobilen</p>`;
-    return `<div class="qwrap ${q.image ? 'hasimg' : ''}">${head(q)}
+    return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''}">${head(q)}
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
       <h2 class="qtext">${esc(q.text)}</h2>
       ${q.image ? `<img class="qimg ${['map', 'text', 'date', 'number'].includes(q.type) ? 'big' : ''}" src="${esc(imgSrc(q.image))}" alt="">` : ''}
-      ${body}
+      ${q.showMap ? `<div class="mapside"><div id="qmap" class="qmap"></div>${body}</div>` : body}
       <div id="answered" class="answered"></div>
       <div class="ctrl"><button class="btn" id="go">Visa svar</button></div></div>`;
   }
@@ -626,6 +626,17 @@
       <span class="lend l">${esc(lbl(Math.round(lo)))}</span><span class="lend r">${esc(lbl(Math.round(hi)))}</span></div>`;
   }
 
+  // showMap: { lat, lng, zoom, style } – en karta med en nål på TV:n under frågan, i stället för en bild
+  function drawShowMap(q) {
+    const el = $('#qmap'), sm = q.showMap;
+    if (!el || typeof L === 'undefined') return;
+    const ll = [sm.lat, sm.lng];
+    map = L.map(el, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false })
+      .setView(sm.center || ll, sm.zoom || 7);
+    mapLayer(sm.style || Q.mapStyle, Q.cartoKey, { detectRetina: true }).addTo(map);
+    setTimeout(() => map && map.invalidateSize(), 50);
+    if (sm.marker !== false) L.circleMarker(ll, { radius: 14, color: '#fff', weight: 4, fillColor: '#f5c84c', fillOpacity: 1 }).addTo(map);
+  }
   function drawMap(q) {
     if (typeof L === 'undefined') return;
     const A = S.answers[S.qi] || {};

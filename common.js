@@ -30,10 +30,10 @@ const MAP_STYLES = {
 // Svenska namn som kan skrivas i questions.js och i frågeskissens "Kartläge"
 const MAP_ALIASES = { karta: 'borders', gränser: 'borders', grans: 'borders', mörk: 'dark', terräng: 'relief', natur: 'relief', satellit: 'satellite', namn: 'labels', vanlig: 'labels' };
 function mapStyleName(s) { s = String(s || '').toLowerCase(); s = MAP_ALIASES[s] || s; return MAP_STYLES[s] ? s : 'borders'; }
-function mapLayer(style, cartoKey) {
+function mapLayer(style, cartoKey, extra) {
   let m = MAP_STYLES[mapStyleName(style)];
   if (m.carto && !cartoKey) m = MAP_STYLES.borders;   // ingen nyckel → Esri i stället
-  return L.tileLayer(m.url, { attribution: m.attr, subdomains: m.sub || 'abc', key: cartoKey || '', maxNativeZoom: m.max, maxZoom: Math.max(m.max, 12) + 4 });
+  return L.tileLayer(m.url, Object.assign({ attribution: m.attr, subdomains: m.sub || 'abc', key: cartoKey || '', maxNativeZoom: m.max, maxZoom: Math.max(m.max, 12) + 4 }, extra || {}));
 }
 
 function $(s) { return document.querySelector(s); }

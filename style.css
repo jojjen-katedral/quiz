@@ -289,3 +289,12 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .qimg.big { flex: 0 1 56vh; min-height: 0; height: 56vh; margin-bottom: 12px; max-height: none; max-width: 100%; width: auto; object-fit: contain; }
 .qwrap.hasimg .hint.big { font-size: 1.1em; margin: .2em 0 0; }
 .qwrap.hasimg .qtext { margin-bottom: .3em; }
+
+/* Karta med nål under frågan (showMap) */
+.mapside { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1em; }
+.qmap { min-height: 0; border-radius: 16px; overflow: hidden; }
+.mapside .opts { grid-template-columns: 1fr; align-content: center; }
+.mapside .opt { font-size: 1.25em; padding: .55em .9em; }
+.mapside { margin-bottom: .4em; }
+.mapside .opts { gap: .7em; }
+.mapside .hint.big { align-self: center; }
