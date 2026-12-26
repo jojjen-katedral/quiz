@@ -265,8 +265,21 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .chip .kick { margin-left: .45em; border: 0; background: none; color: inherit; opacity: .55; cursor: pointer; font: inherit; padding: 0 .1em; }
 .chip .kick:hover { opacity: 1; color: var(--bad); }
 
-.quit { position: fixed; bottom: .5em; right: 1em; z-index: 1000; font: inherit; font-size: .75em; padding: .35em .9em; border-radius: 999px;
+.quit { position: fixed; bottom: .5em; left: 50%; transform: translateX(-50%); z-index: 1000; font: inherit; font-size: .75em; padding: .35em .9em; border-radius: 999px;
   border: 1px solid var(--line); background: rgba(11,16,38,.7); color: var(--muted); cursor: pointer; opacity: .6; }
 .quit:hover { opacity: 1; color: var(--text); }
 .quit[hidden] { display: none; }
 .scores .ctrl { display: flex; gap: .8em; justify-content: center; }
+
+/* Flerval med bilder (images) */
+.iopts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1em; flex: 1; min-height: 0; }
+.iopts.n3, .iopts.n5, .iopts.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.iopt { position: relative; border-radius: 18px; overflow: hidden; background: rgba(0,0,0,.3); border: 6px solid var(--c); min-height: 0; display: flex; align-items: center; justify-content: center; transition: opacity .4s, transform .4s; }
+.iopt img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ilabel { position: absolute; left: 0; top: 0; background: var(--c); color: #fff; font-weight: 900; font-size: 1.6em; padding: .15em .6em .2em .4em; border-bottom-right-radius: 14px; }
+.ilabel .shape { font-size: .7em; margin-right: .3em; opacity: .9; }
+.iwho { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(11,16,38,.85); color: #fff; padding: .3em .7em; font-size: .8em; }
+.iwho b { font-size: 1.3em; margin-right: .3em; }
+.reveal .iopt.wrong { opacity: .3; }
+.reveal .iopt.right { transform: scale(1.03); outline: 5px solid #fff; z-index: 1; }
+.pchoice.letter { font-size: 2.2em; justify-content: center; }

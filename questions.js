@@ -58,6 +58,13 @@
 //      Sätt mapStyle/revealStyle i window.QUIZ för att ändra för alla frågor.
 //      Testa stilarna på karta.html.
 //
+//  Flerval med bilder: ange  images  i stället för (eller utöver) options.
+//      { type: 'choice', text: 'Vilken är Venezuelas flagga?',
+//        images: ['bilder/flagga-a.png', 'bilder/flagga-b.png', 'bilder/flagga-c.png', 'bilder/flagga-d.png'],
+//        answer: 2, time: 20 }
+//      TV:n visar bilderna märkta A–D, mobilen bara knapparna A–D.
+//      Med options får bilderna även namn (visas på TV:n och mobilen) – utelämna det om namnen avslöjar svaret.
+//
 //  Alla typer kan ha  image: 'bilder/nagot.jpg'  som visas på TV:n.
 //  time = sekunder att svara.
 //  showTop: 3  (för hela quizet eller per fråga) visar bara de 3 bästa på TV:n

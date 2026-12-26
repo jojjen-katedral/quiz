@@ -105,7 +105,7 @@
     if (s.answered) return head + `<div class="pcard center"><div class="big">✅</div><h2>Svar inskickat</h2>
       <p>${esc(myAnswerText(s))}</p><p class="muted">Titta på TV:n!</p></div>`;
     if (q.type === 'choice') return head + `<div class="pchoices">${q.options.map((o, i) =>
-      `<button class="pchoice" data-i="${i}" style="--c:${OPT_COLORS[i % 4]}"><span class="shape">${OPT_SHAPES[i % 4]}</span>${esc(o)}</button>`).join('')}</div>`;
+      `<button class="pchoice ${o.length === 1 ? 'letter' : ''}" data-i="${i}" style="--c:${OPT_COLORS[i % 4]}"><span class="shape">${OPT_SHAPES[i % 4]}</span>${esc(o)}</button>`).join('')}</div>${q.options.every(o => o.length === 1) ? '<p class="muted center">Titta på bilderna på TV:n</p>' : ''}`;
     if (q.type === 'text') return head + `<div class="pcard"><input id="ans" maxlength="60" autocomplete="off" placeholder="Ditt svar">
       <button class="btn" id="send">Skicka</button></div>`;
     if (q.type === 'date') return head + `<div class="pcard">${dateInput(q)}<p class="err" id="err"></p>

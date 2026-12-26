@@ -2,6 +2,17 @@
 (function () {
   'use strict';
   const Q = window.QUIZ, QS = Q.questions, STORE = 'nyarsquiz-host-v1';
+  // Bildalternativ: flervalsfråga med images – alternativen heter A, B, C, D om inget annat anges
+  QS.forEach(q => { if (q.type === 'choice' && Array.isArray(q.images) && !q.options) q.options = q.images.map((_, i) => 'ABCDEFGH'[i]); });
+  const LETTERS = 'ABCDEFGH';
+  // Bildalternativen på TV:n: bild med bokstav, färg och form i hörnet
+  function imgOpts(q, extra) {
+    return `<div class="iopts n${q.images.length}">${q.images.map((src, i) => {
+      const e = extra ? extra(i) : { cls: '', html: '' };
+      return `<div class="iopt ${e.cls}" style="--c:${OPT_COLORS[i % 4]}"><img src="${esc(src)}" alt="">
+        <span class="ilabel"><span class="shape">${e.mark || OPT_SHAPES[i % 4]}</span>${LETTERS[i]}${q.options[i] !== LETTERS[i] ? ' · ' + esc(q.options[i]) : ''}</span>${e.html}</div>`;
+    }).join('')}</div>`;
+  }
   const app = $('#app');
 
   // ---------- Tillstånd ----------
@@ -413,7 +424,8 @@
 
   function questionHTML(q) {
     let body;
-    if (q.type === 'choice') {
+    if (q.type === 'choice' && q.images) body = imgOpts(q);
+    else if (q.type === 'choice') {
       body = `<div class="opts">${q.options.map((o, i) =>
         `<div class="opt" style="--c:${OPT_COLORS[i % 4]}"><span class="shape">${OPT_SHAPES[i % 4]}</span><span class="otext">${esc(o)}</span></div>`).join('')}</div>`;
     } else if (q.type === 'text') body = `<p class="hint big">✍️ Skriv ditt svar på mobilen</p>`;
@@ -439,7 +451,13 @@
     const A = S.answers[S.qi] || {}, P = S.players;
     const pl = pid => P[pid] || { name: '?', team: 0 };
     let body;
-    if (q.type === 'choice') {
+    if (q.type === 'choice' && q.images) {
+      body = imgOpts(q, i => {
+        const who = Object.keys(A).filter(pid => A[pid].value === i).map(pid => esc(pl(pid).name));
+        return { cls: i === q.answer ? 'right' : 'wrong', mark: i === q.answer ? '✓' : '',
+          html: `<span class="iwho"><b>${who.length}</b> ${who.join(', ')}</span>` };
+      });
+    } else if (q.type === 'choice') {
       body = `<div class="opts">${q.options.map((o, i) => {
         const who = Object.keys(A).filter(pid => A[pid].value === i).map(pid => esc(pl(pid).name));
         return `<div class="opt ${i === q.answer ? 'right' : 'wrong'}" style="--c:${OPT_COLORS[i % 4]}">
