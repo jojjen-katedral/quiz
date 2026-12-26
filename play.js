@@ -38,7 +38,14 @@
   }
   function screenWait(text) {
     lastKey = '';
-    app.innerHTML = `<div class="pcard center"><div class="spinner"></div><p>${esc(text)}</p></div>`;
+    app.innerHTML = `<div class="pcard center"><div class="spinner"></div><p>${esc(text)}</p><p class="muted" id="netstep"></p><p class="muted" id="nethelp"></p></div>`;
+  }
+  // Visar hur långt anslutningen har kommit (för felsökning)
+  let attempts = 0;
+  function netStep(msg) {
+    const el = $('#netstep'); if (el) el.textContent = msg + (attempts > 1 ? ` (försök ${attempts})` : '');
+    const h = $('#nethelp');
+    if (h && attempts >= 3) h.innerHTML = 'Tips: kolla att TV:n visar <b>Online</b> och samma kod. Prova att sätta mobilen på samma wifi som TV:n – eller stäng av wifi och använd mobildata. Gästnät och skol-/jobbnät blockerar ibland anslutningen.';
   }
   function screenJoin() {
     editing = true; lastKey = '';
@@ -417,20 +424,25 @@
     if (connecting || (conn && conn.open)) return;
     connecting = true; clearTimeout(retryTimer);
     if (!st && !hello) screenWait('Ansluter till ' + room + '…');
+    attempts++;
     if (!peer || peer.destroyed || peer.disconnected) {
       if (peer) { try { peer.destroy(); } catch (e) { } }
+      netStep('Steg 1 av 3: kontaktar servern…');
       peer = new Peer();
       peer.on('error', onPeerError);
     }
     const p = peer;
     const go = () => {
       if (p !== peer) return;
+      netStep('Steg 2 av 3: servern svarar – letar efter TV:n…');
       const c = peer.connect(PEER_PREFIX + room, { reliable: true });
+      // Om TV:n hittas men ingen direktkontakt uppstår fastnar det här
+      setTimeout(() => { if (conn === c && !c.open) netStep('Steg 3 av 3: TV:n hittad – försöker koppla upp direkt…'); }, 2500);
       conn = c;
       const to = setTimeout(() => {
         if (!c.open && conn === c) { try { c.close(); } catch (e) { } conn = null; connecting = false; later(); }
       }, 10000);
-      c.on('open', () => { clearTimeout(to); connecting = false; retry = 0; setNet(true); });
+      c.on('open', () => { clearTimeout(to); connecting = false; retry = 0; attempts = 0; setNet(true); });
       c.on('data', onData);
       c.on('close', () => { clearTimeout(to); if (conn === c) { conn = null; connecting = false; setNet(false); later(); } });
       c.on('error', () => { });
@@ -439,6 +451,7 @@
   }
   function onPeerError(e) {
     console.warn('peer error', e.type, e);
+    netStep('Fel: ' + ({ 'peer-unavailable': 'hittar ingen TV med den koden', network: 'når inte servern', 'server-error': 'servern svarar inte', 'socket-error': 'tappade kontakten med servern', 'browser-incompatible': 'webbläsaren stöds inte' }[e.type] || e.type));
     connecting = false;
     if (e.type === 'peer-unavailable') {
       conn = null;
