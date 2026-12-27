@@ -57,3 +57,19 @@ Lagets poäng är summan av medlemmarnas poäng. Sätt `teamScoring: 'average'` 
   och du kan öppna flera.
 - PeerJS gratisserver används bara för att mobilen och TV:n ska hitta varandra. Svaren går sedan direkt mellan enheterna.
 - Kartan kommer från OpenStreetMap, vars kartbilder är fria att använda i liten skala som den här.
+
+## Spellista med quizets låtar och klipp
+
+[Öppna spellistan på YouTube](https://www.youtube.com/watch_videos?video_ids=MUSGEArIp00,fcnDmrtj6Sk,7Mr3B6thNrQ,sAl9TL6oQ2A,Ys7-6_t7OEQ,tD4HCZe-tew,Ahha3Cqe_fk,Zi_XLOBDo_Y,NdYWuo9OFAw) – i quizordning:
+
+1. Curlingbråket (fråga 6) – MUSGEArIp00
+2. Shakira & Burna Boy – Dai Dai – fcnDmrtj6Sk
+3. Bocelli, Guetta, Megan Thee Stallion & EJAE – DNA (More Than A Game) – 7Mr3B6thNrQ
+4. Djo – End of Beginning – sAl9TL6oQ2A
+5. Justin Bieber ft. Nicki Minaj – Beauty And A Beat – Ys7-6_t7OEQ
+6. Zara Larsson – Lush Life – tD4HCZe-tew
+7. Katy Perry – The One That Got Away – Ahha3Cqe_fk
+8. Michael Jackson – Billie Jean – Zi_XLOBDo_Y
+9. Goo Goo Dolls – Iris – NdYWuo9OFAw
+
+Länken skapar en tillfällig spellista. Vill du behålla den: öppna den inloggad och välj Spara.
