@@ -103,10 +103,10 @@ window.QUIZ = {
       options: ['María Corina Machado', 'Delcy Rodríguez', 'Cilia Flores', 'Navi Pillay'],
       answer: 1, time: 20
     },
-    // ===== 2. OS: de svenska längdskidåkarna =====
+    // ===== 2. OS: syskonen Wranå tar guld i curling =====
     {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/260207_EbbaAndersson_FridaKarlsson-Skiathlon_Mico2026_1600x800.webp',
-      target: { lat: 46.288, lng: 11.509, name: 'Tesero, Val di Fiemme (Italien)' },
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/wrana.jpg',
+      target: { lat: 46.5444, lng: 12.1331, name: 'Curlingstadion i Cortina d\'Ampezzo' },
       center: [20, 0], zoom: 2, maxKm: 500,
       time: 40
     },
@@ -116,7 +116,18 @@ window.QUIZ = {
       answer: 1,            // A orange och fel ordning, B rätt, C lila i stället för grön, D fel ordning
       time: 20
     },
-    // (Bild 5 – följdfrågan "Hur många …" är inte färdig i presentationen)
+    {
+      type: 'number', text: 'Vilket tal kommer härnäst?  1, 1, 2, 3, 5, 8, 13, ?',
+      answer: 21, maxDiff: 1, time: 30   // bara exakt rätt ger poäng
+    },
+    {
+      type: 'number', text: 'Vilket tal kommer härnäst?  2, 3, 5, 7, 11, 13, ?',
+      answer: 17, maxDiff: 1, time: 30   // bara exakt rätt ger poäng
+    },
+    {
+      type: 'number', text: 'Vilket tal kommer härnäst?  2, 6, 12, 20, 30, ?',
+      answer: 42, maxDiff: 1, time: 30   // bara exakt rätt ger poäng
+    },
     // ===== 3. Det nya kattdjuret från Bolivia =====
     {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Leopardus_tilcayo_(5x3_cropped).jpg',
@@ -125,14 +136,10 @@ window.QUIZ = {
       time: 40
     },
     {
-      type: 'choice', text: 'Lejon, tiger, leopard och jaguar hör till samma släkte – vilket?',
-      options: ['Leo', 'Panthera', 'Tigris', 'Lynx'],
-      answer: 1, time: 20
-    },
-    {
-      type: 'choice', text: 'Ungefär hur många helt nya däggdjursarter beskrivs per år (inte uppdelningar av redan kända arter)?',
-      options: ['0–5', 'ca 15', 'ca 45', 'ca 65'],
-      answer: 2, time: 20
+      type: 'choice', text: 'Vilken av dessa är en ozelot?',
+      images: ['bilder/kattdjur-a.jpg', 'bilder/kattdjur-b.jpg', 'bilder/kattdjur-c.jpg', 'bilder/kattdjur-d.jpg'],
+      answer: 3,            // A serval, B karakal, C (fjärde arten), D ozelot
+      time: 20
     },
     // ===== 4. Sverige–Tunisien i fotbolls-VM =====
     {
@@ -142,14 +149,9 @@ window.QUIZ = {
       time: 40
     },
     {
-      type: 'order', text: 'Rangordna VM:s fyra bästa lag!',
-      items: [
-        { text: 'Spanien', info: 'Guld – 1–0 e.fl. mot Argentina' },
-        { text: 'Argentina', info: 'Silver' },
-        { text: 'England', info: 'Brons – 6–4 mot Frankrike' },
-        { text: 'Frankrike', info: 'Fyra' }
-      ],
-      ends: ['Etta', 'Fyra'], time: 30
+      type: 'choice', text: 'Vem är VM-historiens främste målskytt?',
+      options: ['Lionel Messi', 'Kylian Mbappé', 'Cristiano Ronaldo', 'Harry Kane'],
+      answer: 1, time: 20   // Mbappé, 22 mål efter VM 2026
     },
     {
       type: 'text', text: 'Vem sjöng ”Dai Dai” tillsammans med Shakira?',
@@ -157,16 +159,51 @@ window.QUIZ = {
     },
     {
       type: 'text', text: 'Nämn en av artisterna på VM:s officiella hymn ”DNA”',
-      answer: 'Andrea Bocelli / David Guetta / Megan Thee Stallion / EJAE',
-      accept: ['Andrea Bocelli', 'Bocelli', 'David Guetta', 'Guetta', 'Megan Thee Stallion', 'Megan', 'EJAE'],
-      time: 30
+      answer: 'Andrea Bocelli / David Guetta / Megan Thee Stallion / EJAE', accept: ['Andrea Bocelli', 'Bocelli', 'David Guetta', 'Guetta', 'Megan Thee Stallion', 'Megan', 'EJAE'], time: 30
     },
-    // ===== 5. Hormuzsundet =====
+    // ===== 5. Eurovision i Wien =====
+    {
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/982299561_1628328699340555_4909057636591546457_n.jpg',
+      target: { lat: 48.2025, lng: 16.3332, name: 'Wiener Stadthalle, Wien' },
+      center: [20, 0], zoom: 2, maxKm: 600,
+      time: 40
+    },
+    // Spela låten själv (Spotify) under frågorna nedan
+    {
+      type: 'text', text: 'Den här låten var årets mest spelade på Spotify i världen. Vad heter artisten?',
+      answer: 'Djo', accept: ['Joe Keery'], time: 30
+    },
+    {
+      type: 'text', text: 'Från vilken tv-serie, som tog slut i år, är artisten känd?',
+      answer: 'Stranger Things', time: 30
+    },
+    // Medley: gamla låtar som fick nytt liv på topplistorna. Värden kan godkänna svar på TV:n.
+    {
+      type: 'text', text: 'Medley, låt 1 av 5: vad heter låten?',
+      answer: 'Beauty and a Beat – Justin Bieber och Nicki Minaj', accept: ['Beauty and a Beat'], time: 30
+    },
+    {
+      type: 'text', text: 'Medley, låt 2 av 5: vad heter låten?',
+      answer: 'Lush Life – Zara Larsson', accept: ['Lush Life'], time: 30
+    },
+    {
+      type: 'text', text: 'Medley, låt 3 av 5: vad heter låten?',
+      answer: 'The One That Got Away – Katy Perry', accept: ['The One That Got Away'], time: 30
+    },
+    {
+      type: 'text', text: 'Medley, låt 4 av 5: vad heter låten?',
+      answer: 'Billie Jean – Michael Jackson', accept: ['Billie Jean'], time: 30
+    },
+    {
+      type: 'text', text: 'Medley, låt 5 av 5: vad heter låten?',
+      answer: 'Iris – The Goo Goo Dolls', accept: ['Iris'], time: 30
+    },
+    // ===== 6. Hormuzsundet =====
     {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/2164f5c_ftp-1-iypayt9f8ynm-2026-04-22t102740z-371511109-rc2aukarz0lt-rtrmadp-3-iran-crisis-oman-hormuz.avif',
       target: { lat: 26.2, lng: 56.25, name: 'Hormuzsundet' },
       center: [20, 0], zoom: 2, maxKm: 1000,
-      revealStyle: 'carto',   // utan namn – nästa fråga gäller vilket land spetsen tillhör
+      revealStyle: 'carto',   // utan namn – nästa fråga gäller vilket land nålen sitter i
       time: 40
     },
     {
@@ -176,8 +213,14 @@ window.QUIZ = {
       answer: 1, time: 20
     },
     {
+      type: 'date', text: 'Vilket datum anföll USA och Israel Iran?',
+      answer: '2026-02-28', precision: 'day',
+      min: '2026-01-01', max: '2026-12-31', start: '2026-06-30',
+      maxDiff: 90, time: 30   // 90 dagar fel = 0 p
+    },
+    {
       type: 'words',
-      text: 'Bilda det längsta ordet du kan av bokstäverna i HORMUZSUNDET',
+      text: 'Bilda det längsta ordet du kan av de 12 bokstäverna i HORMUZSUNDET',
       letters: 'HORMUZSUNDET',
       mode: 'longest',       // bara längsta ordet räknas
       minLength: 3, maxPoints: 1000, time: 60,
@@ -223,54 +266,24 @@ window.QUIZ = {
         'urhems', 'uterums', 'utrums', 'zoners', 'zons'
       ]
     },
-    // ===== 6. Eurovision i Wien =====
-    {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/982299561_1628328699340555_4909057636591546457_n.jpg',
-      target: { lat: 48.2025, lng: 16.3332, name: 'Wiener Stadthalle, Wien' },
-      center: [20, 0], zoom: 2, maxKm: 600,
-      time: 40
-    },
-    // Spela låten själv (Spotify) under frågorna nedan
-    {
-      type: 'text', text: 'Den här låten var årets mest spelade på Spotify i världen. Vad heter artisten?',
-      answer: 'Djo', accept: ['Joe Keery'], time: 30
-    },
-    {
-      type: 'text', text: 'Från vilken tv-serie, som tog slut i år, är artisten känd?',
-      answer: 'Stranger Things', time: 30
-    },
-    // Medley: gamla låtar som fick nytt liv på topplistorna. Värden kan godkänna svar på TV:n.
-    {
-      type: 'text', text: 'Medley, låt 1 av 5: vad heter låten?',
-      answer: 'Beauty and a Beat – Justin Bieber och Nicki Minaj', accept: ['Beauty and a Beat'], time: 30
-    },
-    {
-      type: 'text', text: 'Medley, låt 2 av 5: vad heter låten?',
-      answer: 'Lush Life – Zara Larsson', accept: ['Lush Life'], time: 30
-    },
-    {
-      type: 'text', text: 'Medley, låt 3 av 5: vad heter låten?',
-      answer: 'The One That Got Away – Katy Perry', accept: ['The One That Got Away'], time: 30
-    },
-    {
-      type: 'text', text: 'Medley, låt 4 av 5: vad heter låten?',
-      answer: 'Billie Jean – Michael Jackson', accept: ['Billie Jean'], time: 30
-    },
-    {
-      type: 'text', text: 'Medley, låt 5 av 5: vad heter låten?',
-      answer: 'Iris – The Goo Goo Dolls', accept: ['Iris'], time: 30
-    },
     // ===== 7. Sveriges nya regering =====
     {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Regeringen_Kristersson_II.jpg',
       target: { lat: 59.3274, lng: 18.0716, name: 'Lejonbacken vid Stockholms slott' },
       center: [59.329, 18.068], zoom: 13, maxKm: 2,
-      time: 40   // fotot tas från Lejonbacken med riksdagshuset i bakgrunden
+      time: 40
     },
     {
       type: 'number', text: 'Hur många dagar tog det mellan valet och att Ulf Kristersson valdes till statsminister igen?',
       answer: 78, unit: 'dagar', min: 0, maxDiff: 30, time: 30
+    },
+    {
+      type: 'choice', text: 'Vilken av skjortorna skänkte Elisabeth Thand Ringqvist till Musikhjälpen?',
+      images: ['bilder/skjorta-a.jpg', 'bilder/skjorta-b.jpg', 'bilder/skjorta-c.jpg', 'bilder/skjorta-d.jpg'],
+      answer: 0,            // A är den rätta – lägg den riktiga skjortan som skjorta-a.jpg
+      time: 20
     }
   ]
+
 
 };
