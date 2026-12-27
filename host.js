@@ -117,9 +117,12 @@
     } catch (e) { }
     return null;
   }
-  function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { } }
+  // Granskningsläge (host.html?granska): bläddra igenom frågor och svar utan spelare.
+  // Sparar ingenting och rör inte det riktiga quizet.
+  const PREVIEW = new URLSearchParams(location.search).has('granska');
+  function save() { if (PREVIEW) return; try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { } }
 
-  let S = load() || newState();
+  let S = PREVIEW ? newState() : (load() || newState());
   const conns = new Map();          // pid -> DataConnection
   let peer = null, peerOk = false, idRetries = 0;
 
@@ -411,11 +414,24 @@
     grade(S.qi); setPhase('reveal');
   }
   function next() {
+    if (PREVIEW) {
+      if (S.phase === 'lobby') return QS.length && startQuestion(0);
+      if (S.phase === 'question') return reveal();
+      if (S.qi + 1 < QS.length) return startQuestion(S.qi + 1);
+      return setPhase('end');
+    }
     if (S.phase === 'lobby') { if (QS.length) startQuestion(0); }
     else if (S.phase === 'question') reveal();
     else if (S.phase === 'reveal') setPhase('scores');
     else if (S.phase === 'scores') { if (S.qi + 1 < QS.length) startQuestion(S.qi + 1); else setPhase('end'); }
   }
+  function prev() {
+    if (!PREVIEW) return;
+    if (S.phase === 'reveal') return startQuestion(S.qi);
+    if (S.phase === 'end') { S.qi = QS.length - 1; grade(S.qi); return setPhase('reveal'); }
+    if (S.phase === 'question' && S.qi > 0) { S.qi--; grade(S.qi); return setPhase('reveal'); }
+  }
+  function jump(i) { if (PREVIEW && i >= 0 && i < QS.length) startQuestion(i); }
   function resetGame() {
     if (S.phase !== 'end' && !confirm('Starta om från början? Alla poäng nollställs (spelarna är kvar).')) return;
     const players = S.players;
@@ -618,6 +634,7 @@
           <label class="link">välj bildfiler<input type="file" id="imgfiles" accept="image/*" multiple hidden></label> ·
           <button class="link" id="imgclear">glöm bilderna</button></p>
         <p class="hint">Mellanslag = nästa steg ·
+          <a class="link" href="host.html?granska" target="_blank">granska frågorna</a> ·
           <button class="link" id="test">öppna testspelare</button> ·
           <button class="link" id="kickall">ta bort alla spelare</button> ·
           <button class="link" id="reset">nollställ poäng</button></p>
@@ -747,7 +764,7 @@
       ${q.type === 'order' ? `<div class="answer">Rätt ordning:</div>` : ''}
       ${q.type === 'words' ? `<div class="answer">Längsta möjliga: <b>${esc(answerText(q))}</b> · ${wordSet(q).size} ord i ordlistan</div>` : ''}
       ${body}
-      <div class="ctrl"><button class="btn" id="go">Visa ställning</button></div></div>`;
+      <div class="ctrl"><button class="btn" id="go">${PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : 'Visa ställning'}</button></div></div>`;
   }
 
   function shown(q) { const ids = closest(S.qi), n = topN(q); return n ? ids.slice(0, n) : ids; }
@@ -855,6 +872,7 @@
     const bar = $('#bar'), secs = $('#secs');
     if (bar) bar.style.width = Math.max(0, rem / (q.time * 1000) * 100) + '%';
     if (secs) secs.textContent = Math.max(0, Math.ceil(rem / 1000));
+    if (PREVIEW) { if (bar) bar.style.width = '100%'; if (secs) secs.textContent = q.time; return; }
     if (rem <= 0) reveal();
   }
 
@@ -862,14 +880,31 @@
   document.addEventListener('keydown', e => {
     if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.code === 'Space' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); prev(); }
   });
   $('#fs').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => { });
   };
   setInterval(tick, 200);
+  if (PREVIEW) {
+    document.body.classList.add('preview');
+    const bar = document.createElement('div'); bar.className = 'pvbar';
+    bar.innerHTML = `<b>👀 Granskningsläge</b><button id="pvprev">◀</button><select id="pvjump"></select><button id="pvnext">▶</button>
+      <span>→/mellanslag nästa · ← tillbaka</span>`;
+    document.body.appendChild(bar);
+    const sel = bar.querySelector('#pvjump');
+    sel.innerHTML = QS.map((q, i) => `<option value="${i}">${i + 1}. ${esc((q.text || '').slice(0, 50))}</option>`).join('');
+    sel.onchange = () => { jump(+sel.value); sel.blur(); };
+    bar.querySelector('#pvprev').onclick = e => { e.target.blur(); prev(); };
+    bar.querySelector('#pvnext').onclick = e => { e.target.blur(); next(); };
+    setInterval(() => { if (document.activeElement !== sel) sel.value = S.qi || 0; }, 300);
+    document.title = 'Granska · ' + document.title;
+    const n = parseInt(new URLSearchParams(location.search).get('granska'), 10);
+    if (n >= 1 && n <= QS.length) startQuestion(n - 1); else if (QS.length) startQuestion(0);
+  }
   render(true);
-  startPeer();
+  if (!PREVIEW) startPeer();
   loadLocalImgs();
-  window.__quizHost = { get S() { return S; }, next };   // för felsökning i konsolen
+  window.__quizHost = { get S() { return S; }, next, prev, jump };   // för felsökning i konsolen
 })();

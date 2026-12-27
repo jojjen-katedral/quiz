@@ -364,3 +364,14 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .wband { position: absolute; left: 0; right: 0; top: calc(50% - 23px); height: 46px; border-radius: 12px; pointer-events: none; z-index: 0;
   background: rgba(255,255,255,.1); border: 2px solid rgba(255,214,90,.7); }
 .wyearl { font-size: 1.1em; font-weight: 700; margin: 0 0 .4em; letter-spacing: .1em; }
+
+/* Granskningsläge */
+.pvbar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: .6em;
+  background: rgba(10,10,30,.85); border: 1px solid rgba(255,214,90,.6); border-radius: 999px; padding: .35em .5em .35em 1.1em;
+  font-size: 15px; color: #fff; backdrop-filter: blur(6px); opacity: .55; transition: opacity .2s; }
+.pvbar:hover { opacity: 1; }
+.pvbar button, .pvbar select { font: inherit; background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 999px; padding: .3em .8em; cursor: pointer; }
+.pvbar select { max-width: 340px; }
+.pvbar select option { color: #000; }
+.pvbar span { color: rgba(255,255,255,.6); font-size: .85em; padding-right: .5em; }
+body.preview #status, body.preview .quit { display: none !important; }
