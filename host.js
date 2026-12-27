@@ -562,10 +562,10 @@
     return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''}">${head(q)}
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
       <h2 class="qtext">${esc(q.text)}</h2>
-      ${q.image ? `<img class="qimg ${['map', 'text', 'date', 'number'].includes(q.type) ? 'big' : ''}" src="${esc(imgSrc(q.image))}" alt="">` : ''}
+      ${q.image ? `<div class="qimgwrap"><img src="${esc(imgSrc(q.image))}" alt=""></div>` : ''}
       ${q.showMap ? `<div class="mapside"><div id="qmap" class="qmap"></div>${body}</div>` : body}
-      <div id="answered" class="answered"></div>
-      <div class="ctrl"><button class="btn" id="go">Visa svar</button></div></div>`;
+      <div class="qfoot"><div id="answered" class="answered"></div>
+      <div class="ctrl"><button class="btn" id="go">Visa svar</button></div></div></div>`;
   }
 
   function revealHTML(q) {

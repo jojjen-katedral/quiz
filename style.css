@@ -323,3 +323,17 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .bnum { color: var(--muted); font-weight: 700; }
 .ball { display: flex; gap: .4em; margin-top: .4em; font-size: .8em; }
 .pparts { text-align: left; margin: .6em auto; display: inline-block; }
+
+/* Bildfrågor: bilden fyller allt utrymme som blir över (så stor som möjligt) */
+.qimgwrap { flex: 1 1 0; min-height: 120px; display: flex; align-items: center; justify-content: center; margin: .2em 0 .5em; }
+.qimgwrap img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 30px rgba(0,0,0,.5)); }
+.qwrap.hasimg .qtext { font-size: 1.8em; margin: .15em 0 .15em; }
+.qwrap.hasimg .hint.big { font-size: 1em; margin: 0; }
+.qwrap.hasimg #answered { margin-top: .3em; }
+
+/* Svarsraden och knappen på samma rad längst ner – mer plats åt bilden */
+.qfoot { display: flex; align-items: flex-end; gap: 1.5em; margin-top: auto; padding-top: .4em; }
+.qfoot .answered { flex: 1; margin: 0; padding: 0; min-width: 0; }
+.qfoot .ctrl { margin: 0; flex: none; }
+.qwrap.hasimg > .hint.big { display: none; }   /* mobilen visar instruktionen */
+.qwrap.hasimg .qimgwrap { margin-bottom: .2em; }
