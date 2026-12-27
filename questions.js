@@ -137,8 +137,8 @@ window.QUIZ = {
     },
     {
       type: 'choice', text: 'Vilken av dessa är en ozelot?',
-      images: ['bilder/kattdjur-a.jpg', 'bilder/kattdjur-b.jpg', 'bilder/kattdjur-c.jpg', 'bilder/kattdjur-d.jpg'],
-      answer: 3,            // A serval, B karakal, C (fjärde arten), D ozelot
+      images: ['bilder/serval.png', 'bilder/karakal.jpg', 'bilder/panterlo.jpg', 'bilder/ozelot.jpg'],
+      answer: 3,            // A serval, B karakal, C panterlo (iberiskt lodjur), D ozelot
       time: 20
     },
     // ===== 4. Sverige–Tunisien i fotbolls-VM =====
@@ -279,8 +279,8 @@ window.QUIZ = {
     },
     {
       type: 'choice', text: 'Vilken av skjortorna skänkte Elisabeth Thand Ringqvist till Musikhjälpen?',
-      images: ['bilder/skjorta-a.jpg', 'bilder/skjorta-b.jpg', 'bilder/skjorta-c.jpg', 'bilder/skjorta-d.jpg'],
-      answer: 0,            // A är den rätta – lägg den riktiga skjortan som skjorta-a.jpg
+      images: ['bilder/watermarked_img_3223316961201288599.jpg', 'bilder/watermarked_img_5007154745111393339.jpg', 'bilder/watermarked_img_13032809797948910195.jpg', 'bilder/watermarked_img_14493451828282174265.jpg'],
+      answer: 0,            // A röd, B grön, C blå, D gul – OBS: rätt svar ej bekräftat ännu
       time: 20
     }
   ]
