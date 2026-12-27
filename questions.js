@@ -76,6 +76,11 @@
 //      visas på TV:n under frågan, t.ex. som följdfråga till en kartfråga. center/style är valfria.
 //
 //  Alla typer kan ha  image: 'bilder/nagot.jpg'  som visas på TV:n.
+//  Alla typer kan ha YouTube-klipp som spelas på TV:n (videon dold, bara ljud):
+//    clip:  { youtube: 'https://youtu.be/…', start: '0:45', end: '1:05' }
+//    clips: [ { youtube: '…', start: 6, length: 20, label: 'Låt 1' }, … ]
+//  start/end i sekunder eller m:ss. Utan end spelar klippet tills du klickar igen.
+//  show: true visar videon. Värden klickar på knappen under frågan för att spela.
 //  time = sekunder att svara.
 //  showTop: 3  (för hela quizet eller per fråga) visar bara de 3 bästa på TV:n
 //      för kartnål, datum, siffror, ordning och ordjakt. Alla ser sin placering på mobilen.
@@ -121,6 +126,12 @@ window.QUIZ = {
       images: ['bilder/ringar-a.png', 'bilder/ringar-b.png', 'bilder/ringar-c.png', 'bilder/ringar-d.png'],
       answer: 1,            // A orange och fel ordning, B rätt, C lila i stället för grön, D fel ordning
       time: 20
+    },
+    {
+      type: 'board', text: 'Vad handlar samtalet om?',
+      clip: { youtube: 'https://youtu.be/MUSGEArIp00', start: 6, end: 37 },   // ljudet spelas, videon är dold
+      answer: 'Fusk: kanadensarna petar på stenen efter hog-line',
+      time: 60
     },
     {
       type: 'number', text: 'Vilket tal kommer härnäst i varje följd?',

@@ -479,8 +479,95 @@
   quitBtn.onclick = () => { if (confirm('Avsluta quizet nu och visa vinnaren?')) setPhase('end'); };
   document.body.appendChild(quitBtn);
 
+  // ---------- YouTube-klipp: spelas i en dold spelare på TV:n ----------
+  function clipsOf(q) {
+    const c = q.clips || (q.clip ? [q.clip] : []);
+    return c.map(x => typeof x === 'string' ? { youtube: x } : x).map(x => {
+      const url = String(x.youtube || x.url || ''), m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+      const t = url.match(/[?&]t=(\d+)/);
+      return { ...x, id: m ? m[1] : url.trim(), start: secs(x.start != null ? x.start : t ? +t[1] : 0), end: x.end != null ? secs(x.end) : (x.length != null ? secs(x.start || 0) + secs(x.length) : null) };
+    });
+  }
+  function secs(v) {
+    if (typeof v === 'number') return v;
+    const p = String(v).trim().split(':').map(Number);
+    return p.reduce((a, b) => a * 60 + b, 0);
+  }
+  function fmtSecs(n) { return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0'); }
+  function clipBtns(q) {
+    const c = clipsOf(q);
+    if (!c.length) return '';
+    return `<div class="clips">${c.map((x, i) => `<button class="clipbtn" data-clip="${i}"
+      data-label="${esc(x.label || (c.length > 1 ? 'Låt ' + (i + 1) : 'Spela klippet'))}"></button>`).join('')}</div>`;
+  }
+  const ytBox = document.createElement('div');
+  ytBox.id = 'ytbox'; ytBox.innerHTML = '<div id="ytplayer"></div>';
+  document.body.appendChild(ytBox);
+  let yt = null, ytReady = false, ytPending = null, ytCur = null, ytTimer = null, ytErrs = {};
+  function ytLoad() {
+    if (window.YT && YT.Player) return ytInit();
+    if (document.getElementById('ytapi')) return;
+    const sc = document.createElement('script'); sc.id = 'ytapi'; sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = () => { ytPending = null; ytErrs.api = true; ytButtons(); };
+    window.onYouTubeIframeAPIReady = ytInit; document.head.appendChild(sc);
+  }
+  function ytInit() {
+    if (yt) return;
+    yt = new YT.Player('ytplayer', {
+      width: '100%', height: '100%',
+      playerVars: { controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0 },
+      events: {
+        onReady: () => { ytReady = true; if (ytPending) { const p = ytPending; ytPending = null; ytPlay(p); } },
+        onStateChange: e => { if (e.data === 0 && ytCur) ytStop(); else ytButtons(); },
+        onError: e => { if (ytCur) ytErrs[ytCur.qi + ':' + ytCur.i] = e.data; ytStop(); }
+      }
+    });
+  }
+  function ytPlay(p) {
+    const c = clipsOf(QS[p.qi])[p.i];
+    ytCur = p; ytBox.classList.toggle('show', !!c.show);
+    if (!ytReady) { ytPending = p; ytButtons(); return ytLoad(); }
+    const o = { videoId: c.id, startSeconds: c.start };
+    if (c.end != null) o.endSeconds = c.end;
+    yt.loadVideoById(o);
+    if (c.volume != null) yt.setVolume(c.volume);
+    clearInterval(ytTimer);
+    ytTimer = setInterval(() => {   // reserv om endSeconds inte respekteras
+      if (!ytCur || !yt.getCurrentTime) return;
+      if (c.end != null && yt.getCurrentTime() >= c.end + .3) ytStop();
+      ytButtons();
+    }, 250);
+    ytButtons();
+  }
+  function ytStop() {
+    clearInterval(ytTimer); ytCur = null; ytPending = null; ytBox.classList.remove('show');
+    try { if (yt && yt.stopVideo) yt.stopVideo(); } catch (e) {}
+    ytButtons();
+  }
+  function ytToggle(i) {
+    if (ytCur && ytCur.qi === S.qi && ytCur.i === i) return ytStop();
+    ytPlay({ qi: S.qi, i });
+  }
+  function ytButtons() {
+    const c = QS[S.qi] ? clipsOf(QS[S.qi]) : [];
+    document.querySelectorAll('[data-clip]').forEach(b => {
+      const i = +b.dataset.clip, x = c[i], on = ytCur && ytCur.qi === S.qi && ytCur.i === i;
+      const err = ytErrs[S.qi + ':' + i] || (on ? null : ytErrs.api && 'api');
+      b.classList.toggle('playing', !!on); b.classList.toggle('err', !!err);
+      let t = '▶ ' + b.dataset.label;
+      if (on) {
+        const st = yt && yt.getPlayerState ? yt.getPlayerState() : -1;
+        if (!ytReady || st === 3 || st === -1 || st === 5) t = '⏳ Laddar…';
+        else { const now = yt.getCurrentTime ? yt.getCurrentTime() : x.start;
+          t = '⏹ ' + b.dataset.label + ' · ' + (x.end != null ? fmtSecs(Math.max(0, x.end - now)) + ' kvar' : fmtSecs(now)); }
+      } else if (err) t = err === 101 || err === 150 ? '⚠ ' + b.dataset.label + ' – får inte spelas inbäddat' : err === 'api' ? '⚠ YouTube nås inte' : '⚠ ' + b.dataset.label + ' – fel ' + err;
+      b.textContent = t;
+    });
+  }
+
   function full() {
     if (map) { map.remove(); map = null; }
+    if (ytCur && (ytCur.qi !== S.qi || S.phase === 'lobby' || S.phase === 'end')) ytStop();
     const q = QS[S.qi];
     if (S.phase === 'lobby') app.innerHTML = lobbyHTML();
     else if (S.phase === 'question') { app.innerHTML = questionHTML(q); if (q.showMap) drawShowMap(q); }
@@ -497,6 +584,8 @@
     const ka = $('#kickall'); if (ka) ka.onclick = kickAll;
     document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => toggleText(el.dataset.toggle));
     document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
+    document.querySelectorAll('[data-clip]').forEach(el => el.onclick = () => { el.blur(); ytToggle(+el.dataset.clip); });
+    ytButtons();
     document.querySelectorAll('[data-mark]').forEach(el => el.onclick = () => { const [pid, i, v] = el.dataset.mark.split('|'); markBoard(pid, +i, v === '1'); });
     document.querySelectorAll('[data-markall]').forEach(el => el.onclick = () => { const [pid, v] = el.dataset.markall.split('|'); markBoard(pid, -1, v === '1'); });
   }
@@ -562,6 +651,7 @@
     return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''}">${head(q)}
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
       <h2 class="qtext">${esc(q.text)}</h2>
+      ${clipBtns(q)}
       ${q.image ? `<div class="qimgwrap"><img src="${esc(imgSrc(q.image))}" alt=""></div>` : ''}
       ${q.showMap ? `<div class="mapside"><div id="qmap" class="qmap"></div>${body}</div>` : body}
       <div class="qfoot"><div id="answered" class="answered"></div>
@@ -651,6 +741,7 @@
     }
     return `<div class="qwrap reveal">${head(q)}
       <h2 class="qtext small">${esc(q.text)}</h2>
+      ${clipBtns(q)}
       ${q.type === 'map' ? `<div class="answer">⭐ ${esc(q.target.name)}</div>` : ''}
       ${q.type === 'date' || q.type === 'number' ? `<div class="answer">Rätt svar: <b>${esc(answerText(q))}</b></div>` : ''}
       ${q.type === 'order' ? `<div class="answer">Rätt ordning:</div>` : ''}

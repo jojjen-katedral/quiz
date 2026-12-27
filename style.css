@@ -337,3 +337,15 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .qfoot .ctrl { margin: 0; flex: none; }
 .qwrap.hasimg > .hint.big { display: none; }   /* mobilen visar instruktionen */
 .qwrap.hasimg .qimgwrap { margin-bottom: .2em; }
+
+/* YouTube-klipp */
+.clips { display: flex; flex-wrap: wrap; justify-content: center; gap: .8em; margin: .6em 0 .8em; }
+.clipbtn { font: inherit; font-size: 1.6em; font-weight: 700; padding: .55em 1.2em; border-radius: 999px; border: 2px solid rgba(255,255,255,.35);
+  background: rgba(255,255,255,.08); color: #fff; cursor: pointer; font-variant-numeric: tabular-nums; }
+.clipbtn:hover { background: rgba(255,255,255,.16); }
+.clipbtn.playing { background: #ff4d6d; border-color: #ff4d6d; animation: clippulse 1.2s ease-in-out infinite; }
+.clipbtn.err { border-color: #f5c542; color: #f5c542; }
+@keyframes clippulse { 50% { box-shadow: 0 0 0 10px rgba(255,77,109,.25); } }
+#ytbox { position: fixed; left: 0; bottom: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; z-index: -1; }
+#ytbox.show { left: 50%; top: 50%; bottom: auto; width: 72vw; height: 40.5vw; transform: translate(-50%, -50%); opacity: 1; z-index: 50;
+  box-shadow: 0 20px 80px rgba(0,0,0,.7); border-radius: 12px; overflow: hidden; }
