@@ -375,3 +375,12 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .pvbar select option { color: #000; }
 .pvbar span { color: rgba(255,255,255,.6); font-size: .85em; padding-right: .5em; }
 body.preview #status, body.preview .quit { display: none !important; }
+
+.clips.hasseq { align-items: center; }
+.clipbtn.small { font-size: 1em; padding: .45em .9em; min-width: 3em; opacity: .7; }
+.clipbtn.small:hover, .clipbtn.small.playing { opacity: 1; }
+.clipbtn.small.playing { animation: none; }
+.qwrap.hasclips .qtext { font-size: 2.3em; margin-bottom: .1em; }
+.qwrap.hasclips .bparts { columns: 2; column-gap: 2em; margin-bottom: .3em; }
+.qwrap.hasclips .hint.big { margin: .2em 0; }
+.qwrap.hasclips .bparts li { break-inside: avoid; margin: 0 0 .3em; }

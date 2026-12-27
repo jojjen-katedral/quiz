@@ -83,6 +83,8 @@
 //    clips: [ { youtube: '…', start: 6, length: 20, label: 'Låt 1' }, … ]
 //  start/end i sekunder eller m:ss. Utan end spelar klippet tills du klickar igen.
 //  show: true visar videon. Värden klickar på knappen under frågan för att spela.
+//  sequence: { label: 'Spela medleyt', gap: 1 } ger en knapp som spelar alla
+//    klipp i följd (gap = sekunders paus mellan). Små knappar 1, 2, 3… spelar ett i taget.
 //  time = sekunder att svara.
 //  showTop: 3  (för hela quizet eller per fråga) visar bara de 3 bästa på TV:n
 //      för kartnål, datum, siffror, ordning och ordjakt. Alla ser sin placering på mobilen.
@@ -168,6 +170,10 @@ window.QUIZ = {
     },
     {
       type: 'board', text: 'VM-låtarna',
+      clips: [
+        { youtube: 'https://youtu.be/fcnDmrtj6Sk', start: '0:50', length: 20, label: 'Dai Dai' },
+        { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, length: 20, label: 'DNA' }
+      ],
       parts: [
         { q: 'Vem sjöng ”Dai Dai” tillsammans med Shakira?', a: 'Burna Boy' },
         { q: 'Nämn en av artisterna på VM:s officiella hymn ”DNA”', a: 'Bocelli, Guetta, Megan Thee Stallion eller EJAE' }
@@ -181,9 +187,9 @@ window.QUIZ = {
       center: [20, 0], zoom: 2, maxKm: 600,
       time: 40
     },
-    // Spela låtarna själv (Spotify): först årets mest spelade låt, sedan medleyt
     {
       type: 'board', text: 'Den här låten var årets mest spelade på Spotify i världen',
+      clip: { youtube: 'https://youtu.be/sAl9TL6oQ2A', start: '0:47', length: 25 },   // Djo – End of Beginning
       parts: [
         { q: 'Vad heter artisten?', a: 'Djo' },
         { q: 'Från vilken tv-serie, som tog slut i år, är artisten känd?', a: 'Stranger Things' }
@@ -192,6 +198,15 @@ window.QUIZ = {
     },
     {
       type: 'board', text: 'Medley! Gamla låtar som fick nytt liv på topplistorna – skriv låt och artist',
+      // Ett tryck på "Spela medleyt" kör alla fem i följd. Justera start/length (sekunder eller m:ss).
+      sequence: { label: 'Spela medleyt', gap: 1 },
+      clips: [
+        { youtube: 'https://youtu.be/Ys7-6_t7OEQ', start: '1:15', length: 20 },   // Beauty And A Beat
+        { youtube: 'https://youtu.be/tD4HCZe-tew', start: '0:45', length: 20 },   // Lush Life
+        { youtube: 'https://youtu.be/Ahha3Cqe_fk', start: '1:35', length: 20 },   // The One That Got Away
+        { youtube: 'https://youtu.be/Zi_XLOBDo_Y', start: '1:30', length: 20 },   // Billie Jean
+        { youtube: 'https://youtu.be/NdYWuo9OFAw', start: '1:12', length: 20 }    // Iris
+      ],
       parts: [
         { q: 'Låt 1', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },
         { q: 'Låt 2', a: 'Lush Life – Zara Larsson' },

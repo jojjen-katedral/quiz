@@ -513,13 +513,14 @@
   function clipBtns(q) {
     const c = clipsOf(q);
     if (!c.length) return '';
-    return `<div class="clips">${c.map((x, i) => `<button class="clipbtn" data-clip="${i}"
-      data-label="${esc(x.label || (c.length > 1 ? 'Låt ' + (i + 1) : 'Spela klippet'))}"></button>`).join('')}</div>`;
+    const seq = q.sequence ? `<button class="clipbtn seqbtn" data-clip="seq" data-label="${esc(q.sequence.label || 'Spela medleyt')}"></button>` : '';
+    return `<div class="clips ${q.sequence ? 'hasseq' : ''}">${seq}${c.map((x, i) => `<button class="clipbtn ${q.sequence ? 'small' : ''}" data-clip="${i}"
+      data-label="${esc(x.label || (c.length > 1 ? (q.sequence ? String(i + 1) : 'Låt ' + (i + 1)) : 'Spela klippet'))}"></button>`).join('')}</div>`;
   }
   const ytBox = document.createElement('div');
   ytBox.id = 'ytbox'; ytBox.innerHTML = '<div id="ytplayer"></div>';
   document.body.appendChild(ytBox);
-  let yt = null, ytReady = false, ytPending = null, ytCur = null, ytTimer = null, ytErrs = {};
+  let yt = null, ytReady = false, ytPending = null, ytCur = null, ytTimer = null, ytErrs = {}, ytNext = null;
   function ytLoad() {
     if (window.YT && YT.Player) return ytInit();
     if (document.getElementById('ytapi')) return;
@@ -534,8 +535,8 @@
       playerVars: { controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0 },
       events: {
         onReady: () => { ytReady = true; if (ytPending) { const p = ytPending; ytPending = null; ytPlay(p); } },
-        onStateChange: e => { if (e.data === 0 && ytCur) ytStop(); else ytButtons(); },
-        onError: e => { if (ytCur) ytErrs[ytCur.qi + ':' + ytCur.i] = e.data; ytStop(); }
+        onStateChange: e => { if (e.data === 0 && ytCur) ytEnded(); else ytButtons(); },
+        onError: e => { if (ytCur) ytErrs[ytCur.qi + ':' + ytCur.i] = e.data; ytEnded(); }
       }
     });
   }
@@ -550,27 +551,58 @@
     clearInterval(ytTimer);
     ytTimer = setInterval(() => {   // reserv om endSeconds inte respekteras
       if (!ytCur || !yt.getCurrentTime) return;
-      if (c.end != null && yt.getCurrentTime() >= c.end + .3) ytStop();
+      if (c.end != null && yt.getCurrentTime() >= c.end + .3) ytEnded();
       ytButtons();
     }, 250);
     ytButtons();
   }
+  // Ett klipp tog slut av sig självt: i ett medley går vi vidare till nästa
+  function ytEnded() {
+    const cur = ytCur;
+    if (!cur || !cur.seq) return ytStop();
+    const q = QS[cur.qi], n = clipsOf(q).length;
+    if (cur.i + 1 >= n) return ytStop();
+    clearInterval(ytTimer);
+    try { yt.pauseVideo(); } catch (e) {}
+    const gap = q.sequence && q.sequence.gap != null ? q.sequence.gap : 1;
+    ytCur = { ...cur, gap: true }; ytButtons();
+    ytNext = setTimeout(() => { ytNext = null; if (ytCur && ytCur.seq) ytPlay({ qi: cur.qi, i: cur.i + 1, seq: true }); }, gap * 1000);
+  }
   function ytStop() {
+    clearTimeout(ytNext); ytNext = null;
     clearInterval(ytTimer); ytCur = null; ytPending = null; ytBox.classList.remove('show');
     try { if (yt && yt.stopVideo) yt.stopVideo(); } catch (e) {}
     ytButtons();
   }
   function ytToggle(i) {
-    if (ytCur && ytCur.qi === S.qi && ytCur.i === i) return ytStop();
-    ytPlay({ qi: S.qi, i });
+    if (i === 'seq') {
+      if (ytCur && ytCur.qi === S.qi && ytCur.seq) return ytStop();
+      clearTimeout(ytNext); return ytPlay({ qi: S.qi, i: 0, seq: true });
+    }
+    if (ytCur && ytCur.qi === S.qi && ytCur.i === i && !ytCur.seq) return ytStop();
+    clearTimeout(ytNext); ytPlay({ qi: S.qi, i });
   }
   function ytButtons() {
     const c = QS[S.qi] ? clipsOf(QS[S.qi]) : [];
     document.querySelectorAll('[data-clip]').forEach(b => {
-      const i = +b.dataset.clip, x = c[i], on = ytCur && ytCur.qi === S.qi && ytCur.i === i;
+      if (b.dataset.clip === 'seq') {
+        const on = ytCur && ytCur.qi === S.qi && ytCur.seq;
+        b.classList.toggle('playing', !!on);
+        let t = '▶ ' + b.dataset.label;
+        if (on) {
+          const x = c[ytCur.i], st = yt && yt.getPlayerState ? yt.getPlayerState() : -1;
+          const part = 'låt ' + (ytCur.i + 1) + ' av ' + c.length;
+          if (ytCur.gap) t = '⏹ ' + part + ' · nästa…';
+          else if (!ytReady || st === 3 || st === -1 || st === 5) t = '⏹ ' + part + ' · laddar…';
+          else t = '⏹ ' + part + (x.end != null ? ' · ' + fmtSecs(Math.max(0, x.end - yt.getCurrentTime())) + ' kvar' : '');
+        }
+        b.textContent = t; return;
+      }
+      const i = +b.dataset.clip, x = c[i], on = ytCur && ytCur.qi === S.qi && ytCur.i === i && (!ytCur.seq || !ytCur.gap);
       const err = ytErrs[S.qi + ':' + i] || (on ? null : ytErrs.api && 'api');
       b.classList.toggle('playing', !!on); b.classList.toggle('err', !!err);
       let t = '▶ ' + b.dataset.label;
+      if (on && b.classList.contains('small')) { b.classList.remove('err'); b.textContent = '♪ ' + b.dataset.label; return; }
       if (on) {
         const st = yt && yt.getPlayerState ? yt.getPlayerState() : -1;
         if (!ytReady || st === 3 || st === -1 || st === 5) t = '⏳ Laddar…';
@@ -600,7 +632,7 @@
     const ka = $('#kickall'); if (ka) ka.onclick = kickAll;
     document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => toggleText(el.dataset.toggle));
     document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
-    document.querySelectorAll('[data-clip]').forEach(el => el.onclick = () => { el.blur(); ytToggle(+el.dataset.clip); });
+    document.querySelectorAll('[data-clip]').forEach(el => el.onclick = () => { el.blur(); ytToggle(el.dataset.clip === 'seq' ? 'seq' : +el.dataset.clip); });
     ytButtons();
     document.querySelectorAll('[data-mark]').forEach(el => el.onclick = () => { const [pid, i, v] = el.dataset.mark.split('|'); markBoard(pid, +i, v === '1'); });
     document.querySelectorAll('[data-markall]').forEach(el => el.onclick = () => { const [pid, v] = el.dataset.markall.split('|'); markBoard(pid, -1, v === '1'); });
@@ -665,7 +697,7 @@
         ? `🔤 Hitta det längsta ordet! Skicka gärna flera – ditt längsta räknas · längst får ${q.maxPoints || 1500} p`
         : `🔤 Bilda ord på mobilen · minst ${wordMin(q)} bokstäver · längre ord ger fler ordpoäng${q.unique !== false ? ' · ord som bara du hittar ger dubbelt' : ''} · bäst får ${q.maxPoints || 1500} p`}</p>`;
     else body = `<p class="hint big">📍 Sätt ut en kartnål på mobilen</p>`;
-    return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''}">${head(q)}
+    return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''} ${clipsOf(q).length ? 'hasclips' : ''}">${head(q)}
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
       <h2 class="qtext">${esc(q.text)}</h2>
       ${clipBtns(q)}
