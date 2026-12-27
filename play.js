@@ -145,12 +145,77 @@
 
   function dateInput(q) {
     const p = q.precision === 'month' || q.precision === 'year' ? q.precision : 'day';
+    if (p === 'day' && q.picker !== 'native') return dayWheels(q);
     if (p === 'day') return `<input type="date" id="dval" ${q.min ? `min="${esc(q.min)}"` : ''} ${q.max ? `max="${esc(q.max)}"` : ''} value="${esc(q.start || '')}">`;
     const bc = q.bc || (typeof q.min === 'number' && q.min < 0) || (typeof q.min === 'string' && /f/i.test(q.min));
     const yearIn = `<input id="dyear" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Årtal" value="${q.start && p === 'year' ? esc(Math.abs(parseYear(q.start))) : ''}">`;
     const era = bc ? `<div class="era"><button class="ebtn sel" data-e="1">e.Kr.</button><button class="ebtn" data-e="-1">f.Kr.</button></div>` : '';
     if (p === 'year') return yearIn + era;
     return `<select id="dmonth"><option value="">Månad</option>${MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select>` + yearIn + era;
+  }
+
+  // ---------- Snurror (hjul) för datum ----------
+  function wheelYears(q) {
+    const y = v => v ? parseInt(String(v).slice(0, 4), 10) : null;
+    const a = y(q.min) || y(q.answer), b = y(q.max) || y(q.answer);
+    const out = []; for (let i = Math.min(a, b); i <= Math.max(a, b); i++) out.push(i);
+    return out;
+  }
+  function wheel(id, items, sel) {
+    return `<div class="wheel" id="${id}" data-sel="${sel}"><div class="wpad"></div>${items.map((t, i) =>
+      `<div class="witem" data-i="${i}">${esc(t)}</div>`).join('')}<div class="wpad"></div></div>`;
+  }
+  function dayWheels(q) {
+    const st = String(q.start || q.min || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const ys = wheelYears(q);
+    const d = st ? +st[3] - 1 : 14, m = st ? +st[2] - 1 : 5, y = st ? Math.max(0, ys.indexOf(+st[1])) : 0;
+    const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+    return `<div class="wheels ${ys.length > 1 ? 'three' : ''}">
+      ${wheel('wday', days, d)}${wheel('wmonth', MONTHS.map(x => x[0].toUpperCase() + x.slice(1)), m)}${ys.length > 1 ? wheel('wyear', ys, y) : ''}
+      <div class="wband"></div></div>
+      ${ys.length === 1 ? `<p class="muted center wyearl">${ys[0]}</p>` : ''}`;
+  }
+  const WH = 46;
+  function bindWheel(el, onChange) {
+    const items = [...el.querySelectorAll('.witem')];
+    let idx = +el.dataset.sel || 0, raf = 0, endT = 0;
+    const paint = () => {
+      raf = 0;
+      const pos = el.scrollTop / WH;
+      items.forEach((it, i) => {
+        const dlt = i - pos, a = Math.max(-1, Math.min(1, dlt / 3));
+        it.style.transform = `rotateX(${-a * 55}deg) scale(${1 - Math.abs(a) * .12})`;
+        it.style.opacity = it.classList.contains('off') ? .18 : Math.max(.15, 1 - Math.abs(dlt) * .28);
+      });
+      const n = Math.max(0, Math.min(items.length - 1, Math.round(pos)));
+      if (n !== idx) { idx = n; if (navigator.vibrate) try { navigator.vibrate(4); } catch (e) {} onChange && onChange(idx, false); }
+    };
+    el.addEventListener('scroll', () => {
+      if (!raf) raf = requestAnimationFrame(paint);
+      clearTimeout(endT); endT = setTimeout(() => onChange && onChange(idx, true), 140);
+    }, { passive: true });
+    items.forEach((it, i) => it.onclick = () => el.scrollTo({ top: i * WH, behavior: 'smooth' }));
+    const api = {
+      get: () => idx,
+      set: (i, smooth) => { idx = i; el.scrollTo({ top: i * WH, behavior: smooth ? 'smooth' : 'auto' }); paint(); },
+      mark: n => items.forEach((it, i) => it.classList.toggle('off', i >= n))
+    };
+    requestAnimationFrame(() => api.set(idx));
+    return api;
+  }
+  function bindDayWheels(q) {
+    const ys = wheelYears(q);
+    let D, M, Y;
+    const dim = () => new Date(Y ? ys[Y.get()] : ys[0], M.get() + 1, 0).getDate();
+    const fix = settled => { const n = dim(); D.mark(n); if (settled && D.get() >= n) D.set(n - 1, true); };
+    D = bindWheel($('#wday'), (i, st) => st && fix(true));
+    M = bindWheel($('#wmonth'), (i, st) => fix(st));
+    if ($('#wyear')) Y = bindWheel($('#wyear'), (i, st) => fix(st));
+    requestAnimationFrame(() => fix(false));
+    return () => {
+      const y = Y ? ys[Y.get()] : ys[0], m = M.get() + 1, d = Math.min(D.get() + 1, dim());
+      return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    };
   }
 
   function revealView(s) {
@@ -212,7 +277,7 @@
     else if (q.type === 'number') bindNumber(q);
     else if (q.type === 'order') bindOrder();
     else if (q.type === 'words') bindWords(s);
-    else if (typeof L !== 'undefined') {
+    else if (typeof L !== 'undefined' && document.getElementById('pmap')) {
       pmap = L.map('pmap', { worldCopyJump: true }).setView(q.center || [20, 0], q.zoom || 2);
       mapLayer(q.mapStyle, q.cartoKey).addTo(pmap);
       const icon = L.divIcon({ className: 'pin', html: '📍', iconSize: [40, 40], iconAnchor: [20, 38] });
@@ -237,9 +302,11 @@
       document.querySelectorAll('.ebtn').forEach(x => x.classList.toggle('sel', x === b));
     });
     if (q.start && p === 'year' && parseYear(q.start) < 0) document.querySelector('.ebtn[data-e="-1"]')?.click();
+    const wheelVal = $('#wday') ? bindDayWheels(q) : null;
     $('#send').onclick = () => {
       let v;
-      if (p === 'day') {
+      if (wheelVal) v = wheelVal();
+      else if (p === 'day') {
         v = $('#dval').value;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return err('Välj ett datum');
       } else {

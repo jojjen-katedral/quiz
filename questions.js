@@ -15,6 +15,8 @@
 //      center/zoom styr hur kartan startar på mobilen.
 //
 //  { type: 'date', text, answer: '2026-01-03', precision: 'day', maxDiff: 60, time }
+//      Dag-frågor visar snurror för dag och månad (och år om min/max spänner
+//      över flera år). picker: 'native' ger telefonens vanliga datumväljare.
 //      Datum. Närmast vinner: 1000 p vid exakt rätt, linjärt ner till 0 p vid maxDiff.
 //      precision: 'day'   → answer 'ÅÅÅÅ-MM-DD', datumhjul på mobilen, maxDiff i dagar (standard 365)
 //                 'month' → answer 'ÅÅÅÅ-MM', välj månad + skriv år, maxDiff i månader (standard 24)

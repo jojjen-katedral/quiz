@@ -349,3 +349,18 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 #ytbox { position: fixed; left: 0; bottom: 0; width: 320px; height: 180px; opacity: 0; pointer-events: none; z-index: -1; }
 #ytbox.show { left: 50%; top: 50%; bottom: auto; width: 72vw; height: 40.5vw; transform: translate(-50%, -50%); opacity: 1; z-index: 50;
   box-shadow: 0 20px 80px rgba(0,0,0,.7); border-radius: 12px; overflow: hidden; }
+
+/* Datum-snurror på mobilen */
+.wheels { position: relative; display: grid; grid-template-columns: 1fr 1.7fr; gap: .4em; height: 230px; margin: .3em 0 .4em;
+  perspective: 600px; -webkit-mask-image: linear-gradient(transparent, #000 28%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 28%, #000 72%, transparent); }
+.wheels.three { grid-template-columns: 1fr 1.7fr 1.2fr; }
+.wheel { height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  transform-style: preserve-3d; position: relative; z-index: 1; }
+.wheel::-webkit-scrollbar { display: none; }
+.wpad { height: calc((230px - 46px) / 2); }
+.witem { height: 46px; line-height: 46px; text-align: center; font-size: 1.45em; font-weight: 700; scroll-snap-align: center; cursor: pointer;
+  user-select: none; font-variant-numeric: tabular-nums; transform-origin: center center; }
+.witem.off { text-decoration: line-through; }
+.wband { position: absolute; left: 0; right: 0; top: calc(50% - 23px); height: 46px; border-radius: 12px; pointer-events: none; z-index: 0;
+  background: rgba(255,255,255,.1); border: 2px solid rgba(255,214,90,.7); }
+.wyearl { font-size: 1.1em; font-weight: 700; margin: 0 0 .4em; letter-spacing: .1em; }
