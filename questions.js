@@ -170,17 +170,23 @@ window.QUIZ = {
     },
     // Spela låtarna själv (Spotify): först årets mest spelade låt, sedan medleyt
     {
-      type: 'board', text: 'Musik! Gamla låtar fick nytt liv på topplistorna – skriv låt och artist',
+      type: 'board', text: 'Den här låten var årets mest spelade på Spotify i världen',
       parts: [
-        { q: 'Årets mest spelade låt på Spotify i världen – vad heter artisten?', a: 'Djo' },
-        { q: 'Från vilken tv-serie, som tog slut i år, är artisten känd?', a: 'Stranger Things' },
-        { q: 'Medley, låt 1', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },
-        { q: 'Medley, låt 2', a: 'Lush Life – Zara Larsson' },
-        { q: 'Medley, låt 3', a: 'The One That Got Away – Katy Perry' },
-        { q: 'Medley, låt 4', a: 'Billie Jean – Michael Jackson' },
-        { q: 'Medley, låt 5', a: 'Iris – The Goo Goo Dolls' }
+        { q: 'Vad heter artisten?', a: 'Djo' },
+        { q: 'Från vilken tv-serie, som tog slut i år, är artisten känd?', a: 'Stranger Things' }
       ],
-      time: 300   // gott om tid medan låtarna spelas
+      time: 60
+    },
+    {
+      type: 'board', text: 'Medley! Gamla låtar som fick nytt liv på topplistorna – skriv låt och artist',
+      parts: [
+        { q: 'Låt 1', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },
+        { q: 'Låt 2', a: 'Lush Life – Zara Larsson' },
+        { q: 'Låt 3', a: 'The One That Got Away – Katy Perry' },
+        { q: 'Låt 4', a: 'Billie Jean – Michael Jackson' },
+        { q: 'Låt 5', a: 'Iris – The Goo Goo Dolls' }
+      ],
+      time: 240   // gott om tid medan låtarna spelas
     },
     // ===== 6. Hormuzsundet =====
     {
