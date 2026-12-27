@@ -66,6 +66,12 @@
 //      TV:n visar bilderna märkta A–D, mobilen bara knapparna A–D.
 //      Med options får bilderna även namn (visas på TV:n och mobilen) – utelämna det om namnen avslöjar svaret.
 //
+//  { type: 'board', text, parts: [{ q: 'fråga', a: 'svar' }, …], time }
+//      Whiteboard: gästerna skriver på egna whiteboards, mobilen visar bara frågorna.
+//      Vid svaret visas alla namn på TV:n med ✓ och ✗ – värden rättar för hand.
+//      Flera delfrågor visas och rättas samtidigt. Poäng: 500 per rätt del (1000 om bara en),
+//      ändra med pointsEach. En enda fråga: { type: 'board', text: '…', answer: '…' }.
+//
 //  Alla typer kan ha  showMap: { lat, lng, zoom, center, style }  – en karta (utan namn) med en nål
 //      visas på TV:n under frågan, t.ex. som följdfråga till en kartfråga. center/style är valfria.
 //
@@ -117,16 +123,10 @@ window.QUIZ = {
       time: 20
     },
     {
-      type: 'number', text: 'Vilket tal kommer härnäst?  1, 1, 2, 3, 5, 8, 13, ?',
-      answer: 21, maxDiff: 1, time: 30   // bara exakt rätt ger poäng
-    },
-    {
-      type: 'number', text: 'Vilket tal kommer härnäst?  2, 3, 5, 7, 11, 13, ?',
-      answer: 17, maxDiff: 1, time: 30   // bara exakt rätt ger poäng
-    },
-    {
-      type: 'number', text: 'Vilket tal kommer härnäst?  2, 6, 12, 20, 30, ?',
-      answer: 42, maxDiff: 1, time: 30   // bara exakt rätt ger poäng
+      type: 'number', text: 'Vilket tal kommer härnäst i varje följd?',
+      labels: ['1, 1, 2, 3, 5, 8, 13, ?', '2, 3, 5, 7, 11, 13, ?', '2, 6, 12, 20, 30, ?'],
+      answer: [21, 17, 42], start: ['', '', ''],
+      maxDiff: 1, time: 60   // alla tre visas och rättas samtidigt; bara exakt rätt ger poäng
     },
     // ===== 3. Det nya kattdjuret från Bolivia =====
     {
@@ -154,12 +154,12 @@ window.QUIZ = {
       answer: 1, time: 20   // Mbappé, 22 mål efter VM 2026
     },
     {
-      type: 'text', text: 'Vem sjöng ”Dai Dai” tillsammans med Shakira?',
-      answer: 'Burna Boy', accept: ['Burna'], time: 30
-    },
-    {
-      type: 'text', text: 'Nämn en av artisterna på VM:s officiella hymn ”DNA”',
-      answer: 'Andrea Bocelli / David Guetta / Megan Thee Stallion / EJAE', accept: ['Andrea Bocelli', 'Bocelli', 'David Guetta', 'Guetta', 'Megan Thee Stallion', 'Megan', 'EJAE'], time: 30
+      type: 'board', text: 'VM-låtarna',
+      parts: [
+        { q: 'Vem sjöng ”Dai Dai” tillsammans med Shakira?', a: 'Burna Boy' },
+        { q: 'Nämn en av artisterna på VM:s officiella hymn ”DNA”', a: 'Bocelli, Guetta, Megan Thee Stallion eller EJAE' }
+      ],
+      time: 45
     },
     // ===== 5. Eurovision i Wien =====
     {
@@ -168,35 +168,19 @@ window.QUIZ = {
       center: [20, 0], zoom: 2, maxKm: 600,
       time: 40
     },
-    // Spela låten själv (Spotify) under frågorna nedan
+    // Spela låtarna själv (Spotify): först årets mest spelade låt, sedan medleyt
     {
-      type: 'text', text: 'Den här låten var årets mest spelade på Spotify i världen. Vad heter artisten?',
-      answer: 'Djo', accept: ['Joe Keery'], time: 30
-    },
-    {
-      type: 'text', text: 'Från vilken tv-serie, som tog slut i år, är artisten känd?',
-      answer: 'Stranger Things', time: 30
-    },
-    // Medley: gamla låtar som fick nytt liv på topplistorna. Värden kan godkänna svar på TV:n.
-    {
-      type: 'text', text: 'Medley, låt 1 av 5: vad heter låten?',
-      answer: 'Beauty and a Beat – Justin Bieber och Nicki Minaj', accept: ['Beauty and a Beat'], time: 30
-    },
-    {
-      type: 'text', text: 'Medley, låt 2 av 5: vad heter låten?',
-      answer: 'Lush Life – Zara Larsson', accept: ['Lush Life'], time: 30
-    },
-    {
-      type: 'text', text: 'Medley, låt 3 av 5: vad heter låten?',
-      answer: 'The One That Got Away – Katy Perry', accept: ['The One That Got Away'], time: 30
-    },
-    {
-      type: 'text', text: 'Medley, låt 4 av 5: vad heter låten?',
-      answer: 'Billie Jean – Michael Jackson', accept: ['Billie Jean'], time: 30
-    },
-    {
-      type: 'text', text: 'Medley, låt 5 av 5: vad heter låten?',
-      answer: 'Iris – The Goo Goo Dolls', accept: ['Iris'], time: 30
+      type: 'board', text: 'Musik! Gamla låtar fick nytt liv på topplistorna – skriv låt och artist',
+      parts: [
+        { q: 'Årets mest spelade låt på Spotify i världen – vad heter artisten?', a: 'Djo' },
+        { q: 'Från vilken tv-serie, som tog slut i år, är artisten känd?', a: 'Stranger Things' },
+        { q: 'Medley, låt 1', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },
+        { q: 'Medley, låt 2', a: 'Lush Life – Zara Larsson' },
+        { q: 'Medley, låt 3', a: 'The One That Got Away – Katy Perry' },
+        { q: 'Medley, låt 4', a: 'Billie Jean – Michael Jackson' },
+        { q: 'Medley, låt 5', a: 'Iris – The Goo Goo Dolls' }
+      ],
+      time: 300   // gott om tid medan låtarna spelas
     },
     // ===== 6. Hormuzsundet =====
     {

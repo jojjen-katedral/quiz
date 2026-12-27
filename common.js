@@ -3,7 +3,7 @@ const PEER_PREFIX = 'nyarsquiz-v1-';
 const TEAM_COLORS = ['#ff4d6d', '#3fa7ff', '#ffd23f', '#5ee08a'];
 const OPT_COLORS = ['#e63950', '#2f7de1', '#d99a0b', '#2fae5f'];
 const OPT_SHAPES = ['▲', '◆', '●', '■'];
-const TYPE_LABEL = { choice: 'Flerval', text: 'Fritext', map: 'Kartnål', date: 'Datum', number: 'Gissa siffran', order: 'Rätt ordning', words: 'Ordjakt' };
+const TYPE_LABEL = { choice: 'Flerval', text: 'Fritext', map: 'Kartnål', date: 'Datum', number: 'Gissa siffran', order: 'Rätt ordning', words: 'Ordjakt', board: 'Whiteboard' };
 const MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 const CLOSEST_TYPES = ['map', 'date', 'number', 'order', 'words'];   // typer där "närmast vinner"
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -220,3 +220,12 @@ function wordFits(letters, w) {
 function wordMin(q) { return q.minLength > 0 ? q.minLength : 3; }
 // Grundpoäng: kortaste godkända ordet ger 100, sedan +100 per bokstav
 function wordBase(q, w) { return (w.length - wordMin(q) + 1) * 100; }
+
+// ---------- Whiteboard ----------
+// Gästerna skriver på en egen whiteboard, värden rättar på TV:n.
+// parts: [{ q: 'fråga', a: 'svar' }, …] – eller bara answer för en enda fråga
+function boardParts(q) {
+  if (Array.isArray(q.parts) && q.parts.length) return q.parts.map(p => typeof p === 'string' ? { q: p, a: '' } : p);
+  return [{ q: '', a: q.answer || '' }];
+}
+function boardEach(q) { return q.pointsEach > 0 ? q.pointsEach : (boardParts(q).length > 1 ? 500 : 1000); }

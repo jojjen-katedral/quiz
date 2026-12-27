@@ -298,3 +298,28 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .mapside { margin-bottom: .4em; }
 .mapside .opts { gap: .7em; }
 .mapside .hint.big { align-self: center; }
+
+/* ================= Whiteboard och grupperade frågor ================= */
+.bparts { margin: .2em 0 .6em; padding-left: 1.6em; font-size: 1.45em; font-weight: 700; line-height: 1.35; }
+.bparts li { margin: .15em 0; }
+.bparts.answers { font-size: 1.05em; font-weight: 400; columns: 2; column-gap: 2em; margin-bottom: .8em; }
+.bparts.answers li { break-inside: avoid; }
+.bparts.answers b { color: var(--good); }
+.bcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: .7em; overflow: auto; min-height: 0; flex: 1; align-content: start; }
+.bcard { border: 4px solid #7a7894; border-radius: 14px; background: var(--card); padding: .5em .7em; transition: border-color .2s, background .2s; }
+.bcard.ok { border-color: var(--good); background: rgba(61,220,132,.15); }
+.bcard.no { border-color: var(--bad); background: rgba(255,90,110,.15); }
+.bcard.part { border-color: var(--gold); background: rgba(245,200,76,.12); }
+.bhead { display: flex; align-items: center; justify-content: space-between; gap: .5em; }
+.bname { font-weight: 800; font-size: 1.15em; border-left: 6px solid var(--c); padding-left: .4em; }
+.bpts { color: var(--gold); font-weight: 800; }
+.bbtns { display: inline-flex; gap: .3em; flex: none; }
+.bbtns button { min-width: 2.4em; }
+.bbtns button, .ball button { font: inherit; font-weight: 800; border-radius: 10px; border: 2px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); cursor: pointer; padding: .2em .65em; }
+.bbtns .bok.on { background: var(--good); border-color: var(--good); color: #0b1026; }
+.bbtns .bno.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+.brows { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .35em .9em; margin-top: .4em; font-size: .85em; }
+.brow { display: flex; align-items: center; justify-content: space-between; gap: .3em; }
+.bnum { color: var(--muted); font-weight: 700; }
+.ball { display: flex; gap: .4em; margin-top: .4em; font-size: .8em; }
+.pparts { text-align: left; margin: .6em auto; display: inline-block; }

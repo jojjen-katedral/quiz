@@ -117,6 +117,10 @@
         <button class="sbtn" data-f="${i}" data-d="1" aria-label="öka">+</button></div>`).join('')}
       ${q.unit ? `<p class="muted center">${esc(q.unit)}</p>` : ''}<p class="err" id="err"></p>
       <button class="btn" id="send">Skicka</button></div>`;
+    if (q.type === 'board') return head + `<div class="pcard center"><div class="big">✍️</div>
+      <h2>Skriv ${q.parts.filter(Boolean).length > 1 ? 'dina svar' : 'ditt svar'} på whiteboarden!</h2>
+      ${q.parts.filter(Boolean).length ? `<ol class="pparts">${q.parts.filter(Boolean).map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
+      <p class="muted">Värden rättar när svaret visas på TV:n.</p></div>`;
     if (q.type === 'words') return head + `<div class="pwords">
       <div class="ptiles" id="ptiles">${q.tiles.map((c, i) => `<button class="ptile" data-c="${esc(c.toLowerCase())}">${esc(c)}</button>`).join('')}</div>
       <div class="wentry"><input id="wordin" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Ditt ord" maxlength="24">
@@ -155,6 +159,11 @@
     const closest = CLOSEST_TYPES.includes(q.type);
     let icon, title;
     if (!s.answered) { icon = '⌛'; title = 'Inget svar'; }
+    else if (q.type === 'board' && !r.marked) { icon = '🧐'; title = 'Värden rättar…'; }
+    else if (q.type === 'board') {
+      icon = r.right === r.parts ? '🎉' : r.right > 0 ? '👍' : '😬';
+      title = r.right === r.parts ? (r.parts > 1 ? 'Alla rätt!' : 'Rätt!') : r.right > 0 ? 'Delvis rätt' : 'Fel';
+    }
     else if (q.type === 'words') {
       icon = r.rank === 1 ? '🏆' : r.points > 0 ? '👏' : '🙈';
       title = r.rank === 1 ? (q.mode === 'longest' ? 'Längst ord!' : 'Flest ordpoäng!') : r.points > 0 ? 'Bra jobbat!' : 'Inga godkända ord';
@@ -170,6 +179,7 @@
       if (q.type === 'date') detail = `Du svarade ${esc(r.myText)} · ${esc(r.diffText)}`;
       if (q.type === 'number') detail = `Du svarade ${esc(r.myText)}`;
       if (q.type === 'order') detail = `${r.right} av ${q.items.length} på rätt plats`;
+      if (q.type === 'board' && r.marked && r.parts > 1) detail = `${r.right} av ${r.parts} rätt`;
       if (q.type === 'words') detail = q.mode === 'longest' ? `Ditt längsta ord: ${esc((r.longest || '–').toUpperCase())} (${r.raw} bokstäver)` : `Du hittade ${r.count} godkända ord (${r.raw} ordpoäng)${r.longest ? ` · längsta: ${esc(r.longest.toUpperCase())}` : ''}`;
     }
     const rank = s.answered && closest && r.rank ? `<p class="muted">Plats ${r.rank} av ${r.nAnswers}</p>` : '';

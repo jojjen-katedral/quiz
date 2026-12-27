@@ -233,6 +233,7 @@
   function allAnswered() {
     const A = S.answers[S.qi] || {};
     const active = [...conns.keys()].filter(pid => S.players[pid]);
+    if (QS[S.qi].type === 'board') return false;          // svaren står på whiteboarden
     if (QS[S.qi].type === 'words') return active.length > 0 && active.every(pid => A[pid] && A[pid].done);
     return active.length > 0 && active.every(pid => A[pid]);
   }
@@ -271,6 +272,10 @@
         a.diff = ans.reduce((d, x, i) => d + Math.abs(val[i] - x), 0);
         a.points = Math.round(1000 * parts.reduce((x, y) => x + y, 0) / ans.length);
         a.correct = a.points > 0;
+      } else if (q.type === 'board') {
+        a.right = a.marks.filter(m => m === true).length;
+        a.points = a.right * boardEach(q);
+        a.correct = a.right > 0;
       } else if (q.type === 'words') {
         const nLetters = wordLetters(q).length, multi = Object.keys(A).length > 1;
         const ws = validWords(qi, a);
@@ -332,6 +337,7 @@
     if (q.type === 'map') return q.target.name;
     if (q.type === 'order') return orderItems(q).map(x => x.text).join(' → ');
     if (q.type === 'words') return bestWords(q, 2).join(', ').toUpperCase();
+    if (q.type === 'board') return boardParts(q).map(p => p.a).join(' · ');
     return fmtValue(q, q.answer);
   }
 
@@ -355,16 +361,20 @@
         fields: q.type === 'number' ? (q.labels || numAnswers(q).map(() => '')) : undefined, ends: q.ends };
       if (q.type === 'order') v.q.items = shownItems(S.qi).map(x => x.text);
       if (q.type === 'words') { v.q.tiles = tiles(S.qi); v.q.minLength = wordMin(q); }
+      if (q.type === 'board') v.q.parts = boardParts(q).map(p => p.q);
       const a = (S.answers[S.qi] || {})[pid];
       v.answered = q.type === 'words' ? !!(a && a.done) : !!a;
       if (q.type === 'words') v.words = a ? { ok: a.value, bad: a.bad } : { ok: [], bad: [] };
       v.my = a ? a.value : null;
       if (q.type === 'words' && S.phase === 'reveal') v.answered = !!a;
+      if (q.type === 'board') v.answered = S.phase !== 'question';
       if (S.phase === 'question') v.remaining = Math.max(0, q.time * 1000 - (Date.now() - S.qStart));
       else v.result = {
         points: a ? a.points : 0, correct: a ? !!a.correct : false, km: a ? a.km : null, answerText: answerText(q),
         myText: a ? (q.type === 'words' ? `${a.count} ord` : fmtValue(q, a.value)) : '', diff: a ? a.diff : null, right: a ? a.right : null,
         count: a ? a.count : 0, longest: a ? a.longest : '', raw: a ? a.raw : 0,
+        marked: q.type === 'board' ? !!(a && a.marks.some(m => m !== null)) : undefined,
+        parts: q.type === 'board' ? boardParts(q).length : undefined,
         diffText: a && q.type === 'date' ? fmtDateDiff(q, a.diff) : '',
         rank: a ? a.rank : null, nAnswers: Object.keys(S.answers[S.qi] || {}).length
       };
@@ -438,6 +448,15 @@
     grade(S.qi); save(); render(true); broadcast();
   }
 
+  // Värden rättar en whiteboard: del i (eller -1 = alla) blir rätt/fel; samma klick igen ångrar
+  function markBoard(pid, i, val) {
+    const q = QS[S.qi], n = boardParts(q).length;
+    const A = S.answers[S.qi] || (S.answers[S.qi] = {});
+    const a = A[pid] || (A[pid] = { value: null, marks: Array(n).fill(null), ms: 0 });
+    if (i < 0) a.marks = Array(n).fill(val);
+    else a.marks[i] = a.marks[i] === val ? null : val;
+    grade(S.qi); save(); render(true); broadcast();
+  }
   function toggleWord(w) {
     S.approved = S.approved || {};
     const ap = S.approved[S.qi] = S.approved[S.qi] || [];
@@ -478,6 +497,8 @@
     const ka = $('#kickall'); if (ka) ka.onclick = kickAll;
     document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => toggleText(el.dataset.toggle));
     document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
+    document.querySelectorAll('[data-mark]').forEach(el => el.onclick = () => { const [pid, i, v] = el.dataset.mark.split('|'); markBoard(pid, +i, v === '1'); });
+    document.querySelectorAll('[data-markall]').forEach(el => el.onclick = () => { const [pid, v] = el.dataset.markall.split('|'); markBoard(pid, -1, v === '1'); });
   }
 
   function joinUrl() { return new URL('play.html?r=' + S.room, location.href).href; }
@@ -521,8 +542,14 @@
       body = `<div class="opts">${q.options.map((o, i) =>
         `<div class="opt" style="--c:${OPT_COLORS[i % 4]}"><span class="shape">${OPT_SHAPES[i % 4]}</span><span class="otext">${esc(o)}</span></div>`).join('')}</div>`;
     } else if (q.type === 'text') body = `<p class="hint big">✍️ Skriv ditt svar på mobilen</p>`;
+    else if (q.type === 'board') {
+      const ps = boardParts(q).filter(p => p.q);
+      body = (ps.length ? `<ol class="bparts">${ps.map(p => `<li>${esc(p.q)}</li>`).join('')}</ol>` : '') +
+        `<p class="hint big">✍️ (skriv ${ps.length > 1 ? 'dina svar' : 'ditt svar'} på whiteboarden)</p>`;
+    }
     else if (q.type === 'date') body = `<p class="hint big">📅 Ställ in ${{ day: 'datumet', month: 'månad och år', year: 'årtalet' }[datePrecision(q)]} på mobilen</p>`;
-    else if (q.type === 'number') body = `<p class="hint big">🔢 Skriv ${Array.isArray(q.answer) ? 'dina siffror' : 'din gissning'} på mobilen${q.unit ? ` (${esc(q.unit)})` : ''}</p>`;
+    else if (q.type === 'number') body = (Array.isArray(q.labels) ? `<ol class="bparts">${q.labels.map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '') +
+      `<p class="hint big">🔢 Skriv ${Array.isArray(q.answer) ? 'dina svar' : 'din gissning'} på mobilen${q.unit ? ` (${esc(q.unit)})` : ''}</p>`;
     else if (q.type === 'order') body = `<div class="olist">${q.ends ? `<div class="oend">${esc(q.ends[0])}</div>` : ''}
       ${shownItems(S.qi).map(x => `<div class="oitem tv">${esc(x.text)}</div>`).join('')}
       ${q.ends ? `<div class="oend">${esc(q.ends[1])}</div>` : ''}</div>
@@ -559,6 +586,22 @@
           <span class="otext">${esc(o)}<small>${who.join(', ')}</small></span>
           <span class="cnt">${who.length}</span></div>`;
       }).join('')}</div>`;
+    } else if (q.type === 'board') {
+      const ps = boardParts(q), multi = ps.length > 1;
+      const ids = Object.keys(P).sort((a, b) => (P[a].team - P[b].team) || P[a].name.localeCompare(P[b].name, 'sv'));
+      const mk = pid => (A[pid] && A[pid].marks) || ps.map(() => null);
+      const state = m => m.every(x => x === null) ? '' : m.every(x => x === true) ? 'ok' : m.every(x => x === false) ? 'no' : (m.some(x => x === true) ? 'part' : 'no');
+      body = `<ol class="bparts answers">${ps.map(p => `<li>${p.q ? esc(p.q) + ' → ' : ''}<b>${esc(p.a)}</b></li>`).join('')}</ol>
+        <div class="bcards">${ids.map(pid => {
+          const m = mk(pid), pts = A[pid] ? A[pid].points : 0;
+          const btns = (i, extra) => `<span class="bbtns ${extra || ''}"><button class="bok ${m[i] === true ? 'on' : ''}" data-mark="${esc(pid)}|${i}|1">✓</button><button class="bno ${m[i] === false ? 'on' : ''}" data-mark="${esc(pid)}|${i}|0">✗</button></span>`;
+          return `<div class="bcard ${state(m)}" style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+            <div class="bhead"><span class="bname">${esc(pl(pid).name)}</span>${multi ? `<span class="bpts">+${pts}</span>` : btns(0)}</div>
+            ${multi ? `<div class="brows">${ps.map((_, i) => `<span class="brow"><span class="bnum">${i + 1}</span>${btns(i)}</span>`).join('')}</div>
+              <div class="ball"><button data-markall="${esc(pid)}|1">alla ✓</button><button data-markall="${esc(pid)}|0">alla ✗</button></div>` : ''}
+          </div>`;
+        }).join('') || '<p class="hint">Inga spelare</p>'}</div>
+        <p class="hint">Rätta mot whiteboardsen: ✓ = rätt, ✗ = fel. Klicka igen för att ångra. ${multi ? `${boardEach(q)} p per rätt delsvar.` : ''}</p>`;
     } else if (q.type === 'text') {
       const ids = Object.keys(A).sort((a, b) => (A[b].correct ? 1 : 0) - (A[a].correct ? 1 : 0));
       body = `<div class="answer">Rätt svar: <b>${esc(q.answer)}</b></div>
@@ -705,6 +748,7 @@
     if (an && S.phase === 'question') {
       const A = S.answers[S.qi] || {};
       const ids = Object.keys(S.players).filter(pid => conns.has(pid) || A[pid]);
+      if (QS[S.qi].type === 'board') { an.innerHTML = `<div class="count">✍️ ${ids.length} spelare skriver på sina whiteboards – du rättar när svaret visas</div>`; tick(); return; }
       an.innerHTML = (QS[S.qi].type === 'words'
         ? `<div class="count">Antal ord · ${Object.values(A).filter(a => a.done).length} / ${ids.length} är klara</div>`
         : `<div class="count">${Object.keys(A).length} / ${ids.length} har svarat</div>`) +
