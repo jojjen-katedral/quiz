@@ -498,10 +498,21 @@
   // ---------- YouTube-klipp: spelas i en dold spelare på TV:n ----------
   function clipsOf(q) {
     const c = q.clips || (q.clip ? [q.clip] : []);
-    return c.map(x => typeof x === 'string' ? { youtube: x } : x).map(x => {
+    const norm = (x, base) => {
+      if (typeof x === 'string') x = { youtube: x };
       const url = String(x.youtube || x.url || ''), m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
       const t = url.match(/[?&]t=(\d+)/);
-      return { ...x, id: m ? m[1] : url.trim(), start: secs(x.start != null ? x.start : t ? +t[1] : 0), end: x.end != null ? secs(x.end) : (x.length != null ? secs(x.start || 0) + secs(x.length) : null) };
+      const st = x.start != null ? x.start : t ? +t[1] : base ? base.startRaw : 0;
+      const len = x.length != null ? x.length : base ? base.length : null;
+      const start = secs(st);
+      return { ...x, startRaw: st, length: len, id: m ? m[1] : url.trim(), start,
+        end: x.end != null ? secs(x.end) : (len != null ? start + secs(len) : null) };
+    };
+    return c.map(x => {
+      const main = norm(x);
+      // Reservuppladdningar: provas i tur och ordning om YouTube vägrar spela huvudvideon
+      main.srcs = [main, ...((typeof x === 'object' && x.alt) || []).map(a => norm(a, main))];
+      return main;
     });
   }
   function secs(v) {
@@ -515,7 +526,8 @@
     if (!c.length) return '';
     const seq = q.sequence ? `<button class="clipbtn seqbtn" data-clip="seq" data-label="${esc(q.sequence.label || 'Spela medleyt')}"></button>` : '';
     return `<div class="clips ${q.sequence ? 'hasseq' : ''}">${seq}${c.map((x, i) => `<button class="clipbtn ${q.sequence ? 'small' : ''}" data-clip="${i}"
-      data-label="${esc(x.label || (c.length > 1 ? (q.sequence ? String(i + 1) : 'Låt ' + (i + 1)) : 'Spela klippet'))}"></button>`).join('')}</div>`;
+      data-label="${esc(q.sequence ? String(i + 1) : x.label || (c.length > 1 ? 'Låt ' + (i + 1) : 'Spela klippet'))}"></button>`).join('')}</div>
+      <p class="cliperr" id="cliperr"></p>`;
   }
   const ytBox = document.createElement('div');
   ytBox.id = 'ytbox'; ytBox.innerHTML = '<div id="ytplayer"></div>';
@@ -543,21 +555,30 @@
           if (e.data === 0 && ytCur.started) return ytEnded();
           ytButtons();
         },
-        onError: e => { if (ytCur) ytErrs[ytCur.qi + ':' + ytCur.i] = e.data; ytEnded(); }
+        onError: e => {
+          if (!ytCur) return;
+          const cur = ytCur, all = clipsOf(QS[cur.qi])[cur.i].srcs;
+          console.warn('YouTube-fel', e.data, 'för', srcOf(cur).id);
+          if ((cur.alt || 0) + 1 < all.length) return ytPlay({ ...cur, alt: (cur.alt || 0) + 1 });   // prova reserv
+          ytErrs[cur.qi + ':' + cur.i] = e.data;
+          ytCur.started = true; ytEnded();
+        }
       }
     });
   }
+  function srcOf(p) { const c = clipsOf(QS[p.qi])[p.i]; return c.srcs[p.alt || 0] || c; }
   function ytIsCurrent() {
     if (!ytCur || !yt) return false;
-    const c = clipsOf(QS[ytCur.qi])[ytCur.i];
+    const c = srcOf(ytCur);
     try {
       const vid = yt.getVideoData && yt.getVideoData().video_id;
       if (vid && vid !== c.id) return false;
-      return yt.getCurrentTime() >= c.start - 2;
+      const t = yt.getCurrentTime();
+      return t >= c.start - 2 && t <= c.start + 6;   // nära klippets egen start, inte förra låtens tid
     } catch (e) { return false; }
   }
   function ytPlay(p) {
-    const c = clipsOf(QS[p.qi])[p.i];
+    const c = srcOf(p);
     ytCur = { ...p, started: false }; ytBox.classList.toggle('show', !!c.show);
     if (!ytReady) { ytPending = p; ytButtons(); return ytLoad(); }
     const o = { videoId: c.id, startSeconds: c.start };
@@ -583,7 +604,7 @@
     const q = QS[cur.qi], n = clipsOf(q).length;
     if (cur.i + 1 >= n) return ytStop();
     clearInterval(ytTimer);
-    try { yt.pauseVideo(); } catch (e) {}
+    try { yt.stopVideo(); } catch (e) {}   // stop (inte paus) nollställer tiden inför nästa låt
     const gap = q.sequence && q.sequence.gap != null ? q.sequence.gap : 1;
     ytCur = { ...cur, gap: true }; ytButtons();
     ytNext = setTimeout(() => { ytNext = null; if (ytCur && ytCur.seq) ytPlay({ qi: cur.qi, i: cur.i + 1, seq: true }); }, gap * 1000);
@@ -604,13 +625,18 @@
   }
   function ytButtons() {
     const c = QS[S.qi] ? clipsOf(QS[S.qi]) : [];
+    const errBox = document.getElementById('cliperr');
+    if (errBox) {
+      const bad = c.map((x, i) => ytErrs[S.qi + ':' + i] ? `${x.label || 'Klipp ' + (i + 1)}: ${[101, 150].includes(ytErrs[S.qi + ':' + i]) ? 'YouTube tillåter inte att videon spelas här' : 'YouTube-fel ' + ytErrs[S.qi + ':' + i]}` : '').filter(Boolean);
+      errBox.textContent = bad.length ? '⚠ ' + bad.join(' · ') : '';
+    }
     document.querySelectorAll('[data-clip]').forEach(b => {
       if (b.dataset.clip === 'seq') {
         const on = ytCur && ytCur.qi === S.qi && ytCur.seq;
         b.classList.toggle('playing', !!on);
         let t = '▶ ' + b.dataset.label;
         if (on) {
-          const x = c[ytCur.i], st = yt && yt.getPlayerState ? yt.getPlayerState() : -1;
+          const x = srcOf(ytCur), st = yt && yt.getPlayerState ? yt.getPlayerState() : -1;
           const part = 'låt ' + (ytCur.i + 1) + ' av ' + c.length;
           if (ytCur.gap) t = '⏹ ' + part + ' · nästa…';
           else if (!ytReady || !ytCur.started || st === 3 || st === -1 || st === 5) t = '⏹ ' + part + ' · laddar…';
@@ -618,17 +644,19 @@
         }
         b.textContent = t; return;
       }
-      const i = +b.dataset.clip, x = c[i], on = ytCur && ytCur.qi === S.qi && ytCur.i === i && (!ytCur.seq || !ytCur.gap);
+      const i = +b.dataset.clip, on = ytCur && ytCur.qi === S.qi && ytCur.i === i && (!ytCur.seq || !ytCur.gap);
       const err = ytErrs[S.qi + ':' + i] || (on ? null : ytErrs.api && 'api');
       b.classList.toggle('playing', !!on); b.classList.toggle('err', !!err);
       let t = '▶ ' + b.dataset.label;
       if (on && b.classList.contains('small')) { b.classList.remove('err'); b.textContent = '♪ ' + b.dataset.label; return; }
+      const x = on ? srcOf(ytCur) : c[i];
       if (on) {
         const st = yt && yt.getPlayerState ? yt.getPlayerState() : -1;
         if (!ytReady || !ytCur.started || st === 3 || st === -1 || st === 5) t = '⏳ Laddar…';
         else { const now = yt.getCurrentTime ? yt.getCurrentTime() : x.start;
           t = '⏹ ' + b.dataset.label + ' · ' + (x.end != null ? fmtSecs(Math.max(0, x.end - now)) + ' kvar' : fmtSecs(now)); }
-      } else if (err) t = err === 101 || err === 150 ? '⚠ ' + b.dataset.label + ' – får inte spelas inbäddat' : err === 'api' ? '⚠ YouTube nås inte' : '⚠ ' + b.dataset.label + ' – fel ' + err;
+      } else if (err && b.classList.contains('small')) t = '⚠ ' + b.dataset.label;
+      else if (err) t = err === 101 || err === 150 ? '⚠ ' + b.dataset.label + ' – får inte spelas inbäddat' : err === 'api' ? '⚠ YouTube nås inte' : '⚠ ' + b.dataset.label + ' – fel ' + err;
       b.textContent = t;
     });
   }

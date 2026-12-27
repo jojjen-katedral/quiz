@@ -85,6 +85,8 @@
 //  show: true visar videon. Värden klickar på knappen under frågan för att spela.
 //  sequence: { label: 'Spela medleyt', gap: 1 } ger en knapp som spelar alla
 //    klipp i följd (gap = sekunders paus mellan). Små knappar 1, 2, 3… spelar ett i taget.
+//  alt: [ 'https://youtu.be/…', { youtube: '…', start: '1:25' } ] – reservuppladdningar som
+//    provas automatiskt om YouTube vägrar spela huvudvideon (samma längd, egen start om angiven).
 //  time = sekunder att svara.
 //  showTop: 3  (för hela quizet eller per fråga) visar bara de 3 bästa på TV:n
 //      för kartnål, datum, siffror, ordning och ordjakt. Alla ser sin placering på mobilen.
@@ -201,11 +203,16 @@ window.QUIZ = {
       // Ett tryck på "Spela medleyt" kör alla fem i följd. Justera start/length (sekunder eller m:ss).
       sequence: { label: 'Spela medleyt', gap: 1 },
       clips: [
-        { youtube: 'https://youtu.be/Ys7-6_t7OEQ', start: '1:15', length: 20 },   // Beauty And A Beat
-        { youtube: 'https://youtu.be/tD4HCZe-tew', start: '0:45', length: 20 },   // Lush Life
-        { youtube: 'https://youtu.be/Ahha3Cqe_fk', start: '1:35', length: 20 },   // The One That Got Away
-        { youtube: 'https://youtu.be/Zi_XLOBDo_Y', start: '1:30', length: 20 },   // Billie Jean
-        { youtube: 'https://youtu.be/NdYWuo9OFAw', start: '1:12', length: 20 }    // Iris
+        { youtube: 'https://youtu.be/Ys7-6_t7OEQ', start: '1:15', length: 20,     // Beauty And A Beat
+          alt: [{ youtube: 'https://youtu.be/Lf9OgcXV5cE', start: '0:45' }] },
+        { youtube: 'https://youtu.be/tD4HCZe-tew', start: '0:45', length: 20,     // Lush Life
+          alt: ['https://youtu.be/RG-D4bcg54s', 'https://youtu.be/_r9zpLoQ3Zc'] },
+        { youtube: 'https://youtu.be/Ahha3Cqe_fk', start: '1:35', length: 20,     // The One That Got Away
+          alt: [{ youtube: 'https://youtu.be/5ZsotZ-IqZs', start: '1:00' }] },
+        { youtube: 'https://youtu.be/Zi_XLOBDo_Y', start: '1:30', length: 20,     // Billie Jean
+          alt: [{ youtube: 'https://youtu.be/Kr4EQDVETuA', start: '1:25' }, { youtube: 'https://youtu.be/P_7q2RJtVQA', start: '1:25' }] },
+        { youtube: 'https://youtu.be/NdYWuo9OFAw', start: '1:12', length: 20,     // Iris
+          alt: ['https://youtu.be/zDOILKOOUCo', 'https://youtu.be/Wjg5A9VtnIE'] }
       ],
       parts: [
         { q: 'Låt 1', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },

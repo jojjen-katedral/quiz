@@ -384,3 +384,5 @@ body.preview #status, body.preview .quit { display: none !important; }
 .qwrap.hasclips .bparts { columns: 2; column-gap: 2em; margin-bottom: .3em; }
 .qwrap.hasclips .hint.big { margin: .2em 0; }
 .qwrap.hasclips .bparts li { break-inside: avoid; margin: 0 0 .3em; }
+.cliperr { color: #f5c542; font-size: .95em; margin: 0 0 .3em; min-height: 0; }
+.cliperr:empty { display: none; }
