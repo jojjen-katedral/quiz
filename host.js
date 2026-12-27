@@ -56,15 +56,33 @@
     } catch (e) { }
     checkImgs(); if (S.phase !== 'lobby') render(true);
   }
+  // Stora bilder förminskas till högst 2560 px (JPEG) innan de sparas – en TV behöver inte mer
+  async function shrink(f) {
+    if (/svg|gif/i.test(f.type) || f.size < 1.5e6) return f;
+    try {
+      const bmp = await createImageBitmap(f);
+      const k = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+      if (k === 1 && f.size < 4e6) return f;
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);   // genomskinligt → vitt
+      g.drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+      return blob && blob.size < f.size ? blob : f;
+    } catch (e) { return f; }
+  }
   async function pickImgs(files) {
-    const imgs = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|svg)$/i.test(f.name));
+    let imgs = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|svg|avif)$/i.test(f.name));
     if (!imgs.length) return;
+    const st = $('#imgstatus'); if (st) st.textContent = '🖼 Läser in bilderna…';
+    imgs = await Promise.all(imgs.map(async f => ({ name: f.name, blob: await shrink(f) })));
     try {
       const db = await idb(), tx = db.transaction('files', 'readwrite');
-      imgs.forEach(f => tx.objectStore('files').put(f, f.name.toLowerCase()));
+      imgs.forEach(f => tx.objectStore('files').put(f.blob, f.name.toLowerCase()));
       await new Promise(res => { tx.oncomplete = res; tx.onerror = res; });
     } catch (e) { }
-    imgs.forEach(f => { const k = f.name.toLowerCase(); if (localImgs.has(k)) URL.revokeObjectURL(localImgs.get(k)); localImgs.set(k, URL.createObjectURL(f)); });
+    imgs.forEach(f => { const k = f.name.toLowerCase(); if (localImgs.has(k)) URL.revokeObjectURL(localImgs.get(k)); localImgs.set(k, URL.createObjectURL(f.blob)); });
     checkImgs();
   }
   async function clearImgs() {

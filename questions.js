@@ -280,7 +280,7 @@ window.QUIZ = {
     {
       type: 'choice', text: 'Vilken av skjortorna skänkte Elisabeth Thand Ringqvist till Musikhjälpen?',
       images: ['bilder/watermarked_img_3223316961201288599.jpg', 'bilder/watermarked_img_5007154745111393339.jpg', 'bilder/watermarked_img_13032809797948910195.jpg', 'bilder/watermarked_img_14493451828282174265.jpg'],
-      answer: 0,            // A röd, B grön, C blå, D gul – OBS: rätt svar ej bekräftat ännu
+      answer: 1,            // A röd, B grön (rätt), C blå, D gul
       time: 20
     }
   ]
