@@ -110,6 +110,12 @@ window.QUIZ = {
       center: [20, 0], zoom: 2, maxKm: 500,
       time: 40
     },
+    {
+      type: 'choice', text: 'Vilken av dessa är de riktiga olympiska ringarna?',
+      images: ['bilder/ringar-a.png', 'bilder/ringar-b.png', 'bilder/ringar-c.png', 'bilder/ringar-d.png'],
+      answer: 1,            // A orange och fel ordning, B rätt, C lila i stället för grön, D fel ordning
+      time: 20
+    },
     // (Bild 5 – följdfrågan "Hur många …" är inte färdig i presentationen)
     // ===== 3. Det nya kattdjuret från Bolivia =====
     {
