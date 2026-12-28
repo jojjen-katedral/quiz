@@ -174,8 +174,8 @@ window.QUIZ = {
     {
       type: 'board', text: 'VM-låtarna',
       clips: [
-        { youtube: 'https://youtu.be/fcnDmrtj6Sk', start: '0:50', length: 20, label: 'Dai Dai' },
-        { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, length: 20, label: 'DNA' }
+        { youtube: 'https://youtu.be/fcnDmrtj6Sk', start: '0:50', end: '1:42', label: 'Dai Dai' },
+        { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, label: 'DNA' }   // hela låten – klicka igen för att stoppa
       ],
       parts: [
         { q: 'Vem sjöng ”Dai Dai” tillsammans med Shakira?', a: 'Burna Boy' },
@@ -192,7 +192,7 @@ window.QUIZ = {
     },
     {
       type: 'board', text: 'Den här låten var årets mest spelade på Spotify i världen',
-      clip: { youtube: 'https://youtu.be/sAl9TL6oQ2A', start: '0:47', length: 25 },   // Djo – End of Beginning
+      clip: { youtube: 'https://youtu.be/HNfpew7qhms', start: 0, end: '1:00' },   // Djo – End of Beginning
       parts: [
         { q: 'Vad heter artisten?', a: 'Djo' },
         { q: 'Från vilken tv-serie, som tog slut i år, är artisten känd?', a: 'Stranger Things' }
@@ -204,20 +204,20 @@ window.QUIZ = {
       // Ett tryck på "Spela medleyt" kör alla fem i följd. Justera start/length (sekunder eller m:ss).
       sequence: { label: 'Spela medleyt', gap: 1 },
       clips: [
-        { youtube: 'https://youtu.be/Ys7-6_t7OEQ', start: '1:15', length: 20,     // Beauty And A Beat
-          alt: [{ youtube: 'https://youtu.be/Lf9OgcXV5cE', start: '0:45' }] },
-        { youtube: 'https://youtu.be/tD4HCZe-tew', start: '0:45', length: 20,     // Lush Life
+        { youtube: 'https://youtu.be/tD4HCZe-tew', start: '0:49', end: '1:10',    // Lush Life
           alt: ['https://youtu.be/RG-D4bcg54s', 'https://youtu.be/_r9zpLoQ3Zc'] },
-        { youtube: 'https://youtu.be/Ahha3Cqe_fk', start: '1:35', length: 20,     // The One That Got Away
-          alt: [{ youtube: 'https://youtu.be/5ZsotZ-IqZs', start: '1:00' }] },
-        { youtube: 'https://youtu.be/Zi_XLOBDo_Y', start: '1:30', length: 20,     // Billie Jean
-          alt: [{ youtube: 'https://youtu.be/Kr4EQDVETuA', start: '1:25' }, { youtube: 'https://youtu.be/P_7q2RJtVQA', start: '1:25' }] },
-        { youtube: 'https://youtu.be/NdYWuo9OFAw', start: '1:12', length: 20,     // Iris
+        { youtube: 'https://youtu.be/Ys7-6_t7OEQ', start: '2:35', end: '3:12',    // Beauty And A Beat
+          alt: ['https://youtu.be/Lf9OgcXV5cE'] },
+        { youtube: 'https://youtu.be/Ahha3Cqe_fk', start: '0:20', end: '1:01',    // The One That Got Away
+          alt: ['https://youtu.be/5ZsotZ-IqZs'] },
+        { youtube: 'https://youtu.be/Zi_XLOBDo_Y', start: '0:00', end: '0:15',    // Billie Jean
+          alt: ['https://youtu.be/Kr4EQDVETuA', 'https://youtu.be/P_7q2RJtVQA'] },
+        { youtube: 'https://youtu.be/NdYWuo9OFAw', start: '0:30', end: '1:09',    // Iris
           alt: ['https://youtu.be/zDOILKOOUCo', 'https://youtu.be/Wjg5A9VtnIE'] }
       ],
       parts: [
-        { q: 'Låt 1', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },
-        { q: 'Låt 2', a: 'Lush Life – Zara Larsson' },
+        { q: 'Låt 1', a: 'Lush Life – Zara Larsson' },
+        { q: 'Låt 2', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },
         { q: 'Låt 3', a: 'The One That Got Away – Katy Perry' },
         { q: 'Låt 4', a: 'Billie Jean – Michael Jackson' },
         { q: 'Låt 5', a: 'Iris – The Goo Goo Dolls' }
