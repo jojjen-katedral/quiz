@@ -85,6 +85,7 @@
 //  show: true visar videon. Värden klickar på knappen under frågan för att spela.
 //  sequence: { label: 'Spela medleyt', gap: 1 } ger en knapp som spelar alla
 //    klipp i följd (gap = sekunders paus mellan). Små knappar 1, 2, 3… spelar ett i taget.
+//  music: false stänger av bakgrundsmusiken för en fråga (frågor med klipp har aldrig musik).
 //  alt: [ 'https://youtu.be/…', { youtube: '…', start: '1:25' } ] – reservuppladdningar som
 //    provas automatiskt om YouTube vägrar spela huvudvideon (samma längd, egen start om angiven).
 //  time = sekunder att svara.

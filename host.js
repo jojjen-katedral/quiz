@@ -201,6 +201,7 @@
       const v = clean(q, d.value);
       if (v === null) return;
       A[pid] = { value: v, ms: Date.now() - S.qStart };
+      Music.sfx('answer');
       save(); sendState(pid); live();
       if (allAnswered()) setTimeout(() => { if (S.phase === 'question' && allAnswered()) reveal(); }, 1500);
     }
@@ -578,6 +579,7 @@
     } catch (e) { return false; }
   }
   function ytPlay(p) {
+    Music.stop(0.3);
     const c = srcOf(p);
     ytCur = { ...p, started: false }; ytBox.classList.toggle('show', !!c.show);
     if (!ytReady) { ytPending = p; ytButtons(); return ytLoad(); }
@@ -661,7 +663,22 @@
     });
   }
 
+  // Ljud: musik under frågor (inte på frågor med egna klipp), effekter vid fasbyten
+  let soundKey = null;
+  function soundForPhase() {
+    const q = QS[S.qi], key = S.phase + '|' + S.qi;
+    if (key === soundKey) return;
+    const prev = soundKey; soundKey = key;
+    if (S.phase === 'question' && q) {
+      Music.sfx('start');
+      if (q.music !== false && !clipsOf(q).length) Music.question(S.qi);
+      else Music.stop(0.3);
+    } else if (S.phase === 'reveal') {
+      Music.sfx('reveal');
+    } else Music.stop();
+  }
   function full() {
+    soundForPhase();
     if (map) { map.remove(); map = null; }
     if (ytCur && (ytCur.qi !== S.qi || S.phase === 'lobby' || S.phase === 'end')) ytStop();
     const q = QS[S.qi];
@@ -953,7 +970,8 @@
     if (bar) bar.style.width = Math.max(0, rem / (q.time * 1000) * 100) + '%';
     if (secs) secs.textContent = Math.max(0, Math.ceil(rem / 1000));
     if (PREVIEW) { if (bar) bar.style.width = '100%'; if (secs) secs.textContent = q.time; return; }
-    if (rem <= 0) reveal();
+    if (q.music !== false && !clipsOf(q).length) Music.countdown(rem);
+    if (rem <= 0) { Music.sfx('timeup'); reveal(); }
   }
 
   // ---------- Start ----------
@@ -962,6 +980,18 @@
     if (e.code === 'Space' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
     if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); prev(); }
   });
+  const sndBtn = document.createElement('button');
+  sndBtn.className = 'fsbtn sndbtn';
+  const SND = ['🔇', '🔉', '🔊'], SNDT = ['Ljud av', 'Ljud lågt', 'Ljud på'];
+  const showSnd = () => { sndBtn.textContent = SND[Music.level]; sndBtn.title = SNDT[Music.level] + ' (M)'; };
+  const cycleSnd = () => {
+    const l = Music.setLevel((Music.level + 2) % 3);   // 2 → 1 → 0 → 2
+    showSnd();
+    if (l > 0 && S.phase === 'question' && !Music.playing && QS[S.qi] && QS[S.qi].music !== false && !clipsOf(QS[S.qi]).length) Music.question(S.qi);
+  };
+  sndBtn.onclick = e => { e.currentTarget.blur(); cycleSnd(); };
+  document.body.appendChild(sndBtn); showSnd();
+  document.addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { if (!['INPUT', 'TEXTAREA'].includes(e.target.tagName)) cycleSnd(); } });
   $('#fs').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => { });
