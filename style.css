@@ -387,3 +387,72 @@ body.preview #status, body.preview .quit { display: none !important; }
 .cliperr { color: #f5c542; font-size: .95em; margin: 0 0 .3em; min-height: 0; }
 .cliperr:empty { display: none; }
 .sndbtn { right: 2.4em; }
+
+/* ===== Deltagare (inga lag) ===== */
+.players .team { --c: #ffd23f; min-height: 6em; }
+.players .chip { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); font-size: 1.1em; margin: 0 .35em .4em 0; display: inline-block; }
+
+/* ===== YouTube: två dolda spelare ===== */
+.ytdeck { position: absolute; inset: 0; }
+#ytbox.show .ytdeck { opacity: 0; }
+#ytbox.show[data-deck="0"] #ytp0, #ytbox.show[data-deck="1"] #ytp1 { opacity: 1; }
+
+/* ===== Kartavslöjande ===== */
+.mapwrap.one { grid-template-columns: 1fr; }
+.mpin span { display: block; width: 26px; height: 26px; border-radius: 50%; background: var(--c); border: 4px solid #fff; box-sizing: border-box; box-shadow: 0 3px 10px rgba(0,0,0,.6); }
+.mpin.pop span { animation: pinpop .45s cubic-bezier(.3,1.8,.5,1) both; }
+@keyframes pinpop { 0% { transform: scale(0) translateY(-30px); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) translateY(0); } }
+.leaflet-tooltip.tip.pop { animation: fadein .4s .15s both; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.star .sdrop { display: block; animation: stardrop .9s cubic-bezier(.2,1.4,.4,1) both; font-size: 46px; line-height: 48px; }
+@keyframes stardrop { 0% { transform: translateY(-260px) scale(2.2); opacity: 0; } 50% { opacity: 1; } 100% { transform: none; } }
+path.mline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawline .9s ease-out forwards; }
+@keyframes drawline { to { stroke-dashoffset: 0; } }
+.kmtag span { display: inline-block; transform: translate(-50%, -50%); white-space: nowrap; background: rgba(11,16,38,.85); color: #fff; border: 2px solid var(--c);
+  border-radius: 999px; padding: .1em .55em; font-size: 14px; font-weight: 700; animation: fadein .5s .6s both; }
+.maplist.anim li { animation: slidein .45s var(--d, 0s) both; }
+@keyframes slidein { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+.answer.muted { color: var(--muted); }
+.answer.pop, .bparts.answers.pop { animation: popin .6s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes popin { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+
+/* ===== Talföljder ===== */
+.bparts.seq { font-size: 3.2em; font-variant-numeric: tabular-nums; letter-spacing: .02em; line-height: 1.5; padding-left: 1.4em; }
+.bparts.seq li::marker { font-size: .6em; color: var(--muted); }
+.bparts.seq .qm { color: var(--gold); }
+
+/* ===== Bildalternativ: så stora som möjligt ===== */
+.qwrap.hasiopts .qtext { font-size: 1.9em; margin: .1em 0 .2em; }
+.qwrap.hasiopts .qtext.small { font-size: 1.5em; }
+.qwrap.hasiopts .iopts { gap: .7em; }
+.qwrap.hasiopts .iopt { border-width: 5px; }
+.qwrap.hasiopts .ilabel { font-size: .9em; }
+.qwrap.hasiopts > .hint, .qwrap.hasiopts > .hint.big { display: none; }
+.qwrap.hasiopts #answered { margin-top: .3em; padding-top: 0; }
+
+/* ===== Ställning ===== */
+.tbar { animation: slidein .4s var(--d, 0s) both; }
+.tbar .fill { background: var(--c); }
+
+/* ===== Vinnaren ===== */
+.scores.end { position: relative; overflow: hidden; }
+.scores.end .title { animation: none; min-height: 1.3em; }
+.scores.end .title.tense { animation: shake .12s linear infinite; color: var(--gold); }
+@keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-2px,1px); } 75% { transform: translate(2px,-1px); } }
+.podium { display: grid; grid-template-columns: 1fr 1.25fr 1fr; align-items: end; gap: 1.2em; flex: 1; min-height: 0; padding: 0 6vw; }
+.pod { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transition: opacity .5s, transform .6s cubic-bezier(.3,1.5,.5,1); }
+.pod.hide { opacity: 0; transform: translateY(60px) scale(.9); }
+.pod .pname { font-size: 2em; font-weight: 800; color: var(--c); text-align: center; line-height: 1.1; }
+.pod .pscore { font-size: 1.3em; color: var(--muted); margin: .2em 0 .5em; }
+.pod .pblock { width: 100%; border-radius: 16px 16px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
+  color: #111; font-size: 3em; font-weight: 900; display: flex; align-items: flex-start; justify-content: center; padding-top: .2em; box-shadow: 0 -8px 40px color-mix(in srgb, var(--c) 40%, transparent); }
+.pod.p1 .pblock { height: 34vh; } .pod.p2 .pblock { height: 24vh; } .pod.p3 .pblock { height: 16vh; }
+.pod.p1 .pname { font-size: 3em; }
+.pod.p1:not(.hide) .pname { animation: glow 1.4s ease-in-out infinite alternate; }
+@keyframes glow { to { text-shadow: 0 0 30px var(--c), 0 0 60px var(--c); } }
+.plist.rest { columns: 4; margin: .6em 0 0; transition: opacity .6s; }
+.plist.hide, .ctrl.hide { opacity: 0; pointer-events: none; }
+#endctrl { transition: opacity .6s; margin-top: .6em; }
+#confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#confetti i { position: absolute; top: -20px; width: 10px; height: 16px; animation: fall linear forwards; opacity: .95; }
+@keyframes fall { to { transform: translate(var(--x), 110vh) rotate(var(--r)); } }

@@ -38,6 +38,7 @@
 //      Ett item kan också vara { text: 'VM-finalen', info: '19 juli' } – info visas vid svaret.
 //
 //  { type: 'words', text, letters: 'HORMUZSUNDET', words: ['storm', 'hund', …], time }
+//      banned: ['sund'] – ord som inte räknas (mobilen säger till)
 //      Ordjakt. Gästerna bildar så många ord som möjligt av bokstäverna och skickar
 //      dem ett i taget (mobilen säger direkt om ordet godkändes). Varje bokstav får
 //      användas så många gånger som den finns. words = alla godkända ord – ordna gärna
@@ -83,8 +84,9 @@
 //    clips: [ { youtube: '…', start: 6, length: 20, label: 'Låt 1' }, … ]
 //  start/end i sekunder eller m:ss. Utan end spelar klippet tills du klickar igen.
 //  show: true visar videon. Värden klickar på knappen under frågan för att spela.
-//  sequence: { label: 'Spela medleyt', gap: 1 } ger en knapp som spelar alla
-//    klipp i följd (gap = sekunders paus mellan). Små knappar 1, 2, 3… spelar ett i taget.
+//  sequence: { label: 'Spela medleyt', crossfade: 0.6 } ger en knapp som spelar alla klipp
+//    i följd; nästa låt laddas i förväg och tonas in över den förra (crossfade i sekunder).
+//    gap: 1 ger i stället en sekunds tystnad mellan. Små knappar 1, 2, 3… spelar ett i taget.
 //  music: false stänger av bakgrundsmusiken för en fråga (frågor med klipp har aldrig musik).
 //  alt: [ 'https://youtu.be/…', { youtube: '…', start: '1:25' } ] – reservuppladdningar som
 //    provas automatiskt om YouTube vägrar spela huvudvideon (samma längd, egen start om angiven).
@@ -95,8 +97,8 @@
 
 window.QUIZ = {
   title: 'Nyårsquiz 2026',
-  teams: ['Raketerna', 'Bubbelgänget'],   // 2–4 lag
-  teamScoring: 'sum',                     // 'sum' eller 'average' (bra om lagen är olika stora)
+  // Inga lag i appen: varje ansluten mobil är en deltagare – en person, eller ett lag
+  // som delar skärm och whiteboard.
   showTop: 0,                             // 0 = visa alla svar på TV:n, 3 = bara topp 3
   mapStyle: 'carto',                      // kartnål på mobilen: 'carto', 'carto-dark', 'borders', 'dark', 'relief', 'satellite' eller 'labels'
   revealStyle: 'labels',                  // kartan på TV:n vid svaret
@@ -202,7 +204,7 @@ window.QUIZ = {
     {
       type: 'board', text: 'Medley! Gamla låtar som fick nytt liv på topplistorna – skriv låt och artist',
       // Ett tryck på "Spela medleyt" kör alla fem i följd. Justera start/length (sekunder eller m:ss).
-      sequence: { label: 'Spela medleyt', gap: 1 },
+      sequence: { label: 'Spela medleyt', crossfade: 0.6 },   // låtarna tonas in i varandra
       clips: [
         { youtube: 'https://youtu.be/tD4HCZe-tew', start: '0:49', end: '1:10',    // Lush Life
           alt: ['https://youtu.be/RG-D4bcg54s', 'https://youtu.be/_r9zpLoQ3Zc'] },
@@ -246,8 +248,9 @@ window.QUIZ = {
     },
     {
       type: 'words',
-      text: 'Bilda det längsta ordet du kan av de 12 bokstäverna i HORMUZSUNDET',
+      text: 'Bilda det längsta ordet du kan av de 12 bokstäverna i HORMUZSUNDET – SUND och SUNDET räknas inte!',
       letters: 'HORMUZSUNDET',
+      banned: ['sund', 'sundet'],   // avvisas med besked på mobilen
       mode: 'longest',       // bara längsta ordet räknas
       minLength: 3, maxPoints: 1000, time: 60,
       // godkända ord (svensk rättstavningsordlista, granskad), vanligast först – längst: husmodern, husnumret
@@ -259,13 +262,13 @@ window.QUIZ = {
         'not', 'enormt', 'humor', 'enorm', 'rom', 'ost', 'morse', 'hustru', 'mun', 'mod', 'het', 'ort', 'store',
         'tron', 'metod', 'monster', 'otur', 'utomhus', 'don', 'dos', 'numret', 'orten', 'mordet', 'nord', 'euro',
         'storm', 'ond', 'sort', 'hud', 'trend', 'domen', 'mode', 'rest', 'set', 'torde', 'husen', 'sno', 'sunt',
-        'sund', 'modernt', 'metro', 'surt', 'turen', 'snor', 'stunder', 'stormen', 'hets', 'huden', 'res', 'mens',
+        'modernt', 'metro', 'surt', 'turen', 'snor', 'stunder', 'stormen', 'hets', 'huden', 'res', 'mens',
         'rot', 'horn', 'zon', 'moder', 'muren', 'moster', 'runtom', 'term', 'must', 'ros', 'torn', 'osten', 'modet',
         'mur', 'demo', 'mentor', 'mus', 'numer', 'hustrun', 'morden', 'utmed', 'mors', 'smet', 'ron', 'rund', 'zoner',
         'roten', 'norm', 'sorten', 'stred', 'ter', 'tros', 'mutor', 'nuet', 'tes', 'orm', 'dumhet', 'undre', 'toner',
         'utse', 'mos', 'tum', 'utser', 'demon', 'rosen', 'musen', 'monter', 'sure', 'euron', 'hens', 'est', 'duo',
         'humorn', 'noter', 'rush', 'shot', 'doser', 'duon', 'mes', 'hut', 'mods', 'sed', 'hoten', 'utreds', 'ormen',
-        'sundet', 'uns', 'oturen', 'roms', 'dur', 'hum', 'oden', 'ordets', 'rond', 'onde', 'rus', 'emo', 'sto', 'nos',
+        'uns', 'oturen', 'roms', 'dur', 'hum', 'oden', 'ordets', 'rond', 'onde', 'rus', 'emo', 'sto', 'nos',
         'emu', 'dosen', 'sned', 'hemort', 'moset', 'zen', 'husrum', 'eds', 'stum', 'moderns', 'hes', 'rost', 'ers',
         'sot', 'unt', 'dust', 'reds', 'hornet', 'serum', 'stundom', 'eon', 'termos', 'dun', 'smed', 'ortens', 'rem',
         'ruset', 'hor', 'oren', 'hertz', 'husmor', 'ordens', 'tums', 'nestor', 'reson', 'omen', 'senor', 'snut',
@@ -296,7 +299,7 @@ window.QUIZ = {
     {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Regeringen_Kristersson_II.jpg',
       target: { lat: 59.3274, lng: 18.0716, name: 'Lejonbacken vid Stockholms slott' },
-      center: [59.329, 18.068], zoom: 13, maxKm: 2,
+      maxKm: 2,
       time: 40
     },
     {

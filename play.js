@@ -15,10 +15,9 @@
     set('nq-pid', pid);
   }
   let name = get('nq-name') || '';
-  let team = get('nq-team') === null ? null : +get('nq-team');
 
   let hello = null, st = null, peer = null, conn = null, connecting = false, retry = 0, retryTimer = null;
-  let editing = false, lastKey = '', deadline = 0, pmap = null, pendingAt = 0;
+  let editing = false, lastKey = '', deadline = 0, pmap = null, pendingAt = 0, endShown = false, endTimer = null;
 
   // ---------- Skärmar ----------
   function screenCode(msg) {
@@ -50,20 +49,14 @@
   function screenJoin() {
     editing = true; lastKey = '';
     app.innerHTML = `<div class="pcard"><h1>${esc(hello.title || 'Quiz')}</h1>
-      <label>Ditt namn</label><input id="nm" maxlength="24" value="${esc(name)}" placeholder="t.ex. Kalle" autocomplete="off">
-      <label>Välj lag</label>
-      <div class="teampick">${hello.teams.map((t, i) => `<button class="tbtn ${team === i ? 'sel' : ''}" data-i="${i}" style="--c:${TEAM_COLORS[i % 4]}">${esc(t)}</button>`).join('')}</div>
+      <label>Ditt namn (eller lagets)</label><input id="nm" maxlength="24" value="${esc(name)}" placeholder="t.ex. Kalle eller Raketerna" autocomplete="off">
       <button class="btn" id="ok">Gå med!</button><p class="err" id="err"></p></div>`;
-    document.querySelectorAll('.tbtn').forEach(b => b.onclick = () => {
-      team = +b.dataset.i;
-      document.querySelectorAll('.tbtn').forEach(x => x.classList.toggle('sel', x === b));
-    });
+    const nm = $('#nm'); nm.onkeydown = ev => { if (ev.key === 'Enter') $('#ok').click(); };
     $('#ok').onclick = () => {
       const n = $('#nm').value.trim();
       if (!n) { $('#err').textContent = 'Skriv ett namn'; return; }
-      if (team === null || team >= hello.teams.length) { $('#err').textContent = 'Välj ett lag'; return; }
-      name = n; set('nq-name', name); set('nq-team', team); set('nq-room', room);
-      if (send({ t: 'join', pid, name, team })) { editing = false; screenWait('Går med…'); }
+      name = n; set('nq-name', name); set('nq-room', room);
+      if (send({ t: 'join', pid, name })) { editing = false; screenWait('Går med…'); }
     };
   }
 
@@ -75,13 +68,19 @@
     lastKey = key;
     if (pmap) { pmap.remove(); pmap = null; }
     pendingAt = 0;
-    const top = `<div class="ptop" style="--c:${TEAM_COLORS[s.me.team % 4]}"><span>${esc(s.me.name)} · ${esc(s.teams[s.me.team])}</span><b>${s.me.score} p</b></div>`;
+    const top = `<div class="ptop" style="--c:${s.me.color || '#ff4d6d'}"><span>${esc(s.me.name)}</span><b>${s.phase === 'end' && !endShown ? '' : s.me.score + ' p'}</b></div>`;
     let html = '';
     if (s.phase === 'lobby') html = `<div class="pcard center"><div class="big">🥂</div><h2>Du är med!</h2>
-      <p>Titta på TV:n – quizet börjar snart.</p><button class="link" id="edit">Byt namn eller lag</button></div>`;
+      <p>Titta på TV:n – quizet börjar snart.</p><button class="link" id="edit">Byt namn</button></div>`;
     else if (s.phase === 'question') html = questionView(s);
     else if (s.phase === 'reveal') html = revealView(s);
+    else if (s.phase === 'end' && !endShown) {
+      // samma spänning som på TV:n: vinnaren visas först när den avslöjats där
+      html = `<div class="pcard center"><div class="big">🥁</div><h2>Och vinnaren är …</h2><p>Titta på TV:n!</p></div>`;
+      clearTimeout(endTimer); endTimer = setTimeout(() => { endShown = true; lastKey = ''; render(); }, 7400);
+    }
     else html = scoreView(s);
+    if (s.phase !== 'end') { endShown = false; clearTimeout(endTimer); }
     app.innerHTML = top + html;
     bind(s);
     tick();
@@ -220,6 +219,8 @@
 
   function revealView(s) {
     const r = s.result || {}, q = s.q;
+    if (r.pending) return `<div class="pcard center"><div class="big">👀</div><h2>Titta på TV:n!</h2>
+      <p class="muted">${q.type === 'map' ? 'Snart visas var den rätta platsen ligger …' : 'Värden visar facit snart …'}</p></div>`;
     const ok = q.type === 'map' ? r.points > 0 : r.correct;
     const closest = CLOSEST_TYPES.includes(q.type);
     let icon, title;
@@ -254,11 +255,11 @@
   }
 
   function scoreView(s) {
-    const order = s.teams.map((t, i) => ({ t, i, s: s.teamScores[i] })).sort((a, b) => b.s - a.s);
-    const tie = order.length > 1 && order[0].s === order[1].s;
-    const h = s.phase === 'end' ? (tie ? 'Oavgjort!' : '🏆 ' + esc(order[0].t) + ' vinner!') : 'Ställning';
-    return `<div class="pcard center"><h2>${h}</h2>
-      ${order.map(o => `<div class="prow" style="--c:${TEAM_COLORS[o.i % 4]}"><span>${esc(o.t)}</span><b>${o.s}</b></div>`).join('')}
+    const top = s.top || [], best = top.length ? top[0].score : 0, win = top.filter(x => x.score === best);
+    const end = s.phase === 'end';
+    const h = end ? (win.length > 1 ? (s.me.score === best ? '🏆 Delad seger – du är en av vinnarna!' : '🏆 Delad seger!') : s.rank === 1 ? '🏆 Du vann!' : '🏆 ' + esc(win[0] ? win[0].name : '') + ' vinner!') : 'Ställning';
+    return `<div class="pcard center ${end && s.rank === 1 ? 'good' : ''}"><h2>${h}</h2>
+      ${top.map((o, i) => `<div class="prow" style="--c:${o.color}"><span>${i + 1}. ${esc(o.name)}</span><b>${o.score}</b></div>`).join('')}
       <p class="muted">Du: ${s.me.score} p · plats ${s.rank} av ${s.nPlayers}</p></div>`;
   }
 
@@ -278,14 +279,21 @@
     else if (q.type === 'order') bindOrder();
     else if (q.type === 'words') bindWords(s);
     else if (typeof L !== 'undefined' && document.getElementById('pmap')) {
-      pmap = L.map('pmap', { worldCopyJump: true }).setView(q.center || [20, 0], q.zoom || 2);
+      pmap = L.map('pmap', { worldCopyJump: true }).setView([25, 10], 1);   // alltid utzoomad världskarta
       mapLayer(q.mapStyle, q.cartoKey).addTo(pmap);
       const icon = L.divIcon({ className: 'pin', html: '📍', iconSize: [40, 40], iconAnchor: [20, 38] });
       let mk = null;
       const btn = $('#send');
+      // Nålens position skickas som utkast, så den räknas även om man inte hinner låsa
+      let draftT = 0;
+      const draft = () => {
+        clearTimeout(draftT);
+        draftT = setTimeout(() => { if (!mk || pendingAt) return; const ll = mk.getLatLng().wrap(); send({ t: 'draft', qi: s.qi, value: { lat: ll.lat, lng: ll.lng } }); }, 300);
+      };
       pmap.on('click', ev => {
-        if (mk) mk.setLatLng(ev.latlng); else mk = L.marker(ev.latlng, { draggable: true, icon }).addTo(pmap);
+        if (mk) mk.setLatLng(ev.latlng); else { mk = L.marker(ev.latlng, { draggable: true, icon }).addTo(pmap); mk.on('dragend', draft); }
         btn.disabled = false; btn.textContent = 'Lås svar 📍';
+        draft();
       });
       btn.onclick = () => { if (!mk) return; const ll = mk.getLatLng().wrap(); answer({ lat: ll.lat, lng: ll.lng }); };
       setTimeout(() => pmap && pmap.invalidateSize(), 150);
@@ -428,7 +436,7 @@
       bad.slice().reverse().map(w => `<span class="wchip unk" title="Finns inte i ordlistan – värden kan godkänna det">${esc(w.toUpperCase())}?</span>`).join('');
   }
   function onWordRes(d) {
-    const msg = { ok: d.longest ? `✓ ${d.w.toUpperCase()} · ${d.w.length} bokstäver` : `✓ ${d.w.toUpperCase()} · ${d.base} ordpoäng`, unknown: `${d.w.toUpperCase()} finns inte i ordlistan (värden kan godkänna det)`, dup: 'Redan inskickat', letters: 'Det går inte att bilda av bokstäverna', short: 'För kort ord' }[d.status];
+    const msg = { ok: d.longest ? `✓ ${d.w.toUpperCase()} · ${d.w.length} bokstäver` : `✓ ${d.w.toUpperCase()} · ${d.base} ordpoäng`, unknown: `${d.w.toUpperCase()} finns inte i ordlistan (värden kan godkänna det)`, dup: 'Redan inskickat', banned: `${d.w.toUpperCase()} räknas inte i den här frågan`, letters: 'Det går inte att bilda av bokstäverna', short: 'För kort ord' }[d.status];
     wmsg(msg, d.status === 'ok' ? 'ok' : 'no');
   }
 
@@ -469,14 +477,14 @@
     if (d.t === 'hello') {
       hello = d;
       if (editing) return;
-      if (name && team !== null && team < d.teams.length && get('nq-room') === room) send({ t: 'join', pid, name, team });
+      if (name && get('nq-room') === room) send({ t: 'join', pid, name });
       else screenJoin();
     } else if (d.t === 'wordres') {
       onWordRes(d);
     } else if (d.t === 'kicked') {
       // Värden tog bort oss – välj namn och lag på nytt
-      st = null; name = ''; team = null;
-      try { store.removeItem('nq-name'); store.removeItem('nq-team'); } catch (e) { }
+      st = null; name = '';
+      try { store.removeItem('nq-name'); } catch (e) { }
       if (hello) screenJoin(); else screenWait('Du togs bort av värden. Ladda om sidan för att gå med igen.');
     } else if (d.t === 'state') {
       st = d;

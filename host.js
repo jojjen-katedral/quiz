@@ -99,6 +99,31 @@
     }).join('')}</div>`;
   }
   const app = $('#app');
+  // Versionsstämpel (från ?v= i host.html) – syns i lobbyn och granskningsläget
+  const BUILD = (() => { const m = (document.currentScript && document.currentScript.src || '').match(/[?&]v=(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/); return m ? `${+m[3]}/${+m[2]} ${m[4]}:${m[5]}` : 'okänd'; })();
+  // Bildalternativ: välj antal kolumner så att bilderna blir så stora som möjligt på skärmen
+  function fitIopts() {
+    const g = document.querySelector('.iopts');
+    if (!g) return;
+    const imgs = [...g.querySelectorAll('img')];
+    const layout = () => {
+      const n = imgs.length, gap = parseFloat(getComputedStyle(g).columnGap) || 12;
+      const W = g.clientWidth, H = g.clientHeight;
+      if (!n || !W || !H) return;
+      const ar = imgs.map(i => i.naturalWidth && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1);
+      const a = ar.reduce((x, y) => x + y, 0) / n;
+      let best = 1, bestArea = 0;
+      for (let c = 1; c <= n; c++) {
+        const r = Math.ceil(n / c), cw = (W - gap * (c - 1)) / c, ch = (H - gap * (r - 1)) / r;
+        const w = Math.min(cw, ch * a), h = w / a, area = w * h * n;
+        if (area > bestArea * 1.0001) { bestArea = area; best = c; }
+      }
+      g.style.gridTemplateColumns = `repeat(${best}, minmax(0, 1fr))`;
+    };
+    layout();
+    imgs.forEach(i => { if (!i.complete) i.addEventListener('load', layout, { once: true }); });
+  }
+  window.addEventListener('resize', () => fitIopts());
 
   // ---------- Tillstånd ----------
   function newCode() {
@@ -133,7 +158,7 @@
     peer = new Peer(PEER_PREFIX + S.room);
     peer.on('open', () => { peerOk = true; idRetries = 0; render(true); });
     peer.on('connection', c => {
-      c.on('open', () => send(c, { t: 'hello', title: Q.title, teams: Q.teams }));
+      c.on('open', () => send(c, { t: 'hello', title: Q.title }));
       c.on('data', d => onData(c, d));
       c.on('close', () => { if (c.pid && conns.get(c.pid) === c) { conns.delete(c.pid); live(); } });
       c.on('error', () => { });
@@ -164,7 +189,11 @@
       if (!pid) return;
       const p = S.players[pid] || (S.players[pid] = { joined: Date.now() });
       p.name = String(d.name || '').trim().slice(0, 24) || 'Anonym';
-      p.team = Math.max(0, Math.min(Q.teams.length - 1, d.team | 0));
+      if (p.color == null) {   // varje deltagare (person eller lag vid en skärm) får en egen färg
+        const used = new Set(Object.values(S.players).map(x => x.color));
+        let k = 0; while (used.has(k) && k < PLAYER_COLORS.length) k++;
+        p.color = k < PLAYER_COLORS.length ? k : Object.keys(S.players).length - 1;
+      }
       c.pid = pid;
       const old = conns.get(pid);
       conns.set(pid, c);
@@ -181,7 +210,8 @@
         const w = normWord(d.w).slice(0, 24);
         let status;
         if (!w) return;
-        if (a.value.includes(w) || a.bad.includes(w)) status = 'dup';
+        if ((q.banned || []).map(normWord).includes(w)) status = 'banned';
+        else if (a.value.includes(w) || a.bad.includes(w)) status = 'dup';
         else if (!wordFits(wordLetters(q), w)) status = 'letters';
         else if (w.length < wordMin(q)) status = 'short';
         else if (wordSet(q).has(w)) { a.value.push(w); status = 'ok'; }
@@ -191,6 +221,13 @@
       }
       save(); sendState(pid); live();
       if (allAnswered()) setTimeout(() => { if (S.phase === 'question' && allAnswered()) reveal(); }, 1500);
+    } else if (d.t === 'draft') {
+      const pid = c.pid, q = QS[S.qi];
+      if (!pid || !S.players[pid] || S.phase !== 'question' || d.qi !== S.qi || q.type !== 'map') return;
+      const v = clean(q, d.value);
+      if (v === null) return;
+      S.drafts = S.drafts || {}; (S.drafts[S.qi] = S.drafts[S.qi] || {})[pid] = v;
+      save();
     } else if (d.t === 'answer') {
       const pid = c.pid;
       if (!pid || !S.players[pid] || S.phase !== 'question' || d.qi !== S.qi) return;
@@ -328,11 +365,7 @@
     for (const qi in S.answers) { const a = S.answers[qi][pid]; if (a && a.points) s += a.points; }
     return s;
   }
-  function teamScores() {
-    const sum = Q.teams.map(() => 0), n = Q.teams.map(() => 0);
-    for (const pid in S.players) { const t = S.players[pid].team; sum[t] += score(pid); n[t]++; }
-    return Q.teamScoring === 'average' ? sum.map((s, i) => n[i] ? Math.round(s / n[i]) : 0) : sum;
-  }
+  const pcol = pid => PLAYER_COLORS[((S.players[pid] || {}).color || 0) % PLAYER_COLORS.length];
   function ranking() {
     return Object.keys(S.players).map(pid => Object.assign({ pid, score: score(pid) }, S.players[pid]))
       .sort((a, b) => b.score - a.score);
@@ -356,8 +389,8 @@
   function viewFor(pid) {
     const p = S.players[pid], q = QS[S.qi];
     const v = {
-      t: 'state', phase: S.phase, qi: S.qi, total: QS.length, title: Q.title, teams: Q.teams,
-      me: { name: p.name, team: p.team, score: score(pid) }, teamScores: teamScores()
+      t: 'state', phase: S.phase, qi: S.qi, total: QS.length, title: Q.title,
+      me: { name: p.name, color: pcol(pid), score: score(pid) }
     };
     if (q && (S.phase === 'question' || S.phase === 'reveal')) {
       v.q = { type: q.type, text: q.text, options: q.options, center: q.center, zoom: q.zoom, time: q.time,
@@ -373,6 +406,7 @@
       if (q.type === 'words' && S.phase === 'reveal') v.answered = !!a;
       if (q.type === 'board') v.answered = S.phase !== 'question';
       if (S.phase === 'question') v.remaining = Math.max(0, q.time * 1000 - (Date.now() - S.qStart));
+      else if (twoStep(q) && !S.step) v.result = { pending: true };
       else v.result = {
         points: a ? a.points : 0, correct: a ? !!a.correct : false, km: a ? a.km : null, answerText: answerText(q),
         myText: a ? (q.type === 'words' ? `${a.count} ord` : fmtValue(q, a.value)) : '', diff: a ? a.diff : null, right: a ? a.right : null,
@@ -387,6 +421,7 @@
       const r = ranking();
       v.rank = r.findIndex(x => x.pid === pid) + 1;
       v.nPlayers = r.length;
+      v.top = r.slice(0, 5).map(x => ({ name: x.name, score: x.score, color: pcol(x.pid) }));
     }
     return v;
   }
@@ -410,11 +445,23 @@
     if (QS[i].type === 'words' && QS[i].scramble && !S.perm[i]) S.perm[i] = shuffle(wordLetters(QS[i]).length);
     setPhase('question');
   }
+  // Kart- och whiteboardfrågor avslöjas i två steg: först svaren, sedan (på tryck) facit
+  const twoStep = q => q && (q.type === 'map' || q.type === 'board');
   function reveal() {
     if (S.phase !== 'question') return;
+    applyDrafts(S.qi);
+    S.step = 0;
     grade(S.qi); setPhase('reveal');
   }
+  // En nål som satts ut men inte låsts räknas som svar när tiden är slut
+  function applyDrafts(qi) {
+    const q = QS[qi], D = (S.drafts || {})[qi], A = S.answers[qi] || (S.answers[qi] = {});
+    if (!D) return;
+    for (const pid in D) if (!A[pid] && S.players[pid]) A[pid] = { value: D[pid], ms: q.time * 1000, draft: true };
+  }
+  function revealStep() { S.step = 1; save(); render(true); broadcast(); }
   function next() {
+    if (S.phase === 'reveal' && twoStep(QS[S.qi]) && !S.step) return revealStep();
     if (PREVIEW) {
       if (S.phase === 'lobby') return QS.length && startQuestion(0);
       if (S.phase === 'question') return reveal();
@@ -428,6 +475,7 @@
   }
   function prev() {
     if (!PREVIEW) return;
+    if (S.phase === 'reveal' && S.step) { S.step = 0; return render(true); }
     if (S.phase === 'reveal') return startQuestion(S.qi);
     if (S.phase === 'end') { S.qi = QS.length - 1; grade(S.qi); return setPhase('reveal'); }
     if (S.phase === 'question' && S.qi > 0) { S.qi--; grade(S.qi); return setPhase('reveal'); }
@@ -530,100 +578,195 @@
       data-label="${esc(q.sequence ? String(i + 1) : x.label || (c.length > 1 ? 'Låt ' + (i + 1) : 'Spela klippet'))}"></button>`).join('')}</div>
       <p class="cliperr" id="cliperr"></p>`;
   }
+  // Två dolda spelare ("däck") som turas om. Ett klipp spelas på det ena däcket medan nästa
+  // klipp i ett medley laddas tyst på det andra; vid slutet tonas de över i varandra.
   const ytBox = document.createElement('div');
-  ytBox.id = 'ytbox'; ytBox.innerHTML = '<div id="ytplayer"></div>';
+  ytBox.id = 'ytbox'; ytBox.innerHTML = '<div class="ytdeck" id="ytp0"></div><div class="ytdeck" id="ytp1"></div>';
   document.body.appendChild(ytBox);
-  let yt = null, ytReady = false, ytPending = null, ytCur = null, ytTimer = null, ytErrs = {}, ytNext = null;
+  const decks = [{ el: 'ytp0' }, { el: 'ytp1' }];
+  let ytWaiting = [], ytErrs = {}, ytCur = null, ytTimer = null, ytFade = [null, null];
+  const nDecksReady = () => decks.filter(d => d.ready).length;
   function ytLoad() {
     if (window.YT && YT.Player) return ytInit();
     if (document.getElementById('ytapi')) return;
     const sc = document.createElement('script'); sc.id = 'ytapi'; sc.src = 'https://www.youtube.com/iframe_api';
-    sc.onerror = () => { ytPending = null; ytErrs.api = true; ytButtons(); };
+    sc.onerror = () => { ytWaiting = []; ytErrs.api = true; ytCur = null; ytButtons(); };
     window.onYouTubeIframeAPIReady = ytInit; document.head.appendChild(sc);
   }
   function ytInit() {
-    if (yt) return;
-    yt = new YT.Player('ytplayer', {
-      width: '100%', height: '100%',
-      playerVars: { controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0 },
-      events: {
-        onReady: () => { ytReady = true; if (ytPending) { const p = ytPending; ytPending = null; ytPlay(p); } },
-        onStateChange: e => {
-          if (!ytCur) return ytButtons();
-          // Räkna bara klippet som igång när RÄTT video spelar från rätt ställe –
-          // direkt efter ett byte rapporterar YouTube ofta tid/status från förra videon.
-          if (e.data === 1 && !ytCur.started && ytIsCurrent()) ytCur.started = true;
-          if (e.data === 0 && ytCur.started) return ytEnded();
-          ytButtons();
-        },
-        onError: e => {
-          if (!ytCur) return;
-          const cur = ytCur, all = clipsOf(QS[cur.qi])[cur.i].srcs;
-          console.warn('YouTube-fel', e.data, 'för', srcOf(cur).id);
-          if ((cur.alt || 0) + 1 < all.length) return ytPlay({ ...cur, alt: (cur.alt || 0) + 1 });   // prova reserv
-          ytErrs[cur.qi + ':' + cur.i] = e.data;
-          ytCur.started = true; ytEnded();
+    decks.forEach((d, k) => {
+      if (d.pl) return;
+      d.pl = new YT.Player(d.el, {
+        width: '100%', height: '100%',
+        playerVars: { controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0 },
+        events: {
+          onReady: () => { d.ready = true; if (nDecksReady() === 2) { const w = ytWaiting; ytWaiting = []; w.forEach(f => f()); } },
+          onStateChange: e => deckState(k, e.data),
+          onError: e => deckError(k, e.data)
         }
-      }
+      });
     });
   }
-  function srcOf(p) { const c = clipsOf(QS[p.qi])[p.i]; return c.srcs[p.alt || 0] || c; }
-  function ytIsCurrent() {
-    if (!ytCur || !yt) return false;
-    const c = srcOf(ytCur);
+  function withDecks(f) { if (nDecksReady() === 2) return f(); ytWaiting.push(f); ytLoad(); }
+  function srcOf(job) { const c = clipsOf(QS[job.qi])[job.i]; return c.srcs[job.alt || 0] || c; }
+  const clipVol = job => { const v = srcOf(job).volume; return v != null ? v : 100; };
+  // Är däcket verkligen på RÄTT video och nära klippets start? (YouTube rapporterar
+  // en stund tid och status från förra videon direkt efter ett byte.)
+  function deckAt(d) {
+    const job = d.job; if (!job || !d.pl) return false;
+    const c = srcOf(job);
     try {
-      const vid = yt.getVideoData && yt.getVideoData().video_id;
+      const vid = d.pl.getVideoData && d.pl.getVideoData().video_id;
       if (vid && vid !== c.id) return false;
-      const t = yt.getCurrentTime();
-      return t >= c.start - 2 && t <= c.start + 6;   // nära klippets egen start, inte förra låtens tid
+      const t = d.pl.getCurrentTime();
+      return t >= c.start - 2 && t <= c.start + 6;
     } catch (e) { return false; }
   }
-  function ytPlay(p) {
-    Music.stop(0.3);
-    const c = srcOf(p);
-    ytCur = { ...p, started: false }; ytBox.classList.toggle('show', !!c.show);
-    if (!ytReady) { ytPending = p; ytButtons(); return ytLoad(); }
-    const o = { videoId: c.id, startSeconds: c.start };
-    if (c.end != null) o.endSeconds = c.end;
-    yt.loadVideoById(o);
-    if (c.volume != null) yt.setVolume(c.volume);
-    clearInterval(ytTimer);
-    ytTimer = setInterval(() => {   // reserv om endSeconds inte respekteras
-      if (!ytCur || !yt.getCurrentTime) return;
-      if (!ytCur.started) {
-        if (yt.getPlayerState && yt.getPlayerState() === 1 && ytIsCurrent()) ytCur.started = true;
-        return ytButtons();
+  function deckLoad(k, job, mode) {
+    const d = decks[k], c = srcOf(job);
+    d.job = { ...job, mode, started: false, ready: false };
+    try {
+      clearInterval(ytFade[k]);
+      if (mode === 'preload') d.pl.mute(); else { d.pl.unMute(); d.pl.setVolume(clipVol(job)); }
+      d.pl.loadVideoById({ videoId: c.id, startSeconds: c.start });
+    } catch (e) { }
+  }
+  function deckState(k, st) {
+    const d = decks[k], job = d.job;
+    if (!job) return;
+    if (st === 1 && !job.started && deckAt(d)) {
+      job.started = true;
+      if (job.mode === 'preload') {   // laddad och buffrad: vänta tyst på startpositionen
+        try { d.pl.pauseVideo(); d.pl.seekTo(srcOf(job).start, true); } catch (e) { }
+        job.ready = true;
       }
-      if (c.end != null && yt.getCurrentTime() >= c.end + .3) ytEnded();
-      ytButtons();
-    }, 250);
+    }
+    if (st === 0 && job.started && job.mode === 'play' && ytCur && ytCur.deck === k) clipEnded();
     ytButtons();
   }
-  // Ett klipp tog slut av sig självt: i ett medley går vi vidare till nästa
-  function ytEnded() {
+  function deckError(k, code) {
+    const d = decks[k], job = d.job;
+    if (!job) return;
+    console.warn('YouTube-fel', code, 'för', srcOf(job).id);
+    const n = clipsOf(QS[job.qi])[job.i].srcs.length;
+    if ((job.alt || 0) + 1 < n) return deckLoad(k, { ...job, alt: (job.alt || 0) + 1 }, job.mode);   // prova reserv
+    ytErrs[job.qi + ':' + job.i] = code;
+    job.failed = true; job.started = true; job.ready = true;
+    if (job.mode === 'play' && ytCur && ytCur.deck === k) clipEnded();
+    ytButtons();
+  }
+  function fadeDeck(k, to, secs, then) {
+    const pl = decks[k].pl; clearInterval(ytFade[k]);
+    let from; try { from = pl.getVolume(); } catch (e) { from = to; }
+    const t0 = Date.now(), ms = Math.max(1, secs * 1000);
+    ytFade[k] = setInterval(() => {
+      const f = Math.min(1, (Date.now() - t0) / ms);
+      try { pl.setVolume(Math.round(from + (to - from) * f)); } catch (e) { }
+      if (f >= 1) { clearInterval(ytFade[k]); then && then(); }
+    }, 40);
+  }
+  // Starta klippet på däcket: direkt om det redan är förladdat, annars ladda det nu
+  function deckPlay(k, job, fadeIn) {
+    const d = decks[k];
+    const same = d.job && d.job.qi === job.qi && d.job.i === job.i && !d.job.failed;
+    if (same && d.job.mode === 'preload') {
+      d.job.mode = 'play';
+      try {
+        d.pl.setVolume(fadeIn ? 0 : clipVol(job)); d.pl.unMute();
+        if (d.job.ready) { d.pl.seekTo(srcOf(d.job).start, true); d.pl.playVideo(); }
+      } catch (e) { }
+      if (fadeIn) fadeDeck(k, clipVol(job), fadeIn);
+    } else deckLoad(k, job, 'play');
+  }
+  function deckSilence(k) {
+    const d = decks[k]; clearInterval(ytFade[k]);
+    d.job = null;
+    try { d.pl && d.pl.stopVideo(); } catch (e) { }
+  }
+
+  function ytPlay(job) {
+    Music.stop(0.3);
+    withDecks(() => {
+      if (!ytCur || ytCur.token !== job.token) return;
+      const k = 0, c = srcOf(job);
+      deckSilence(1);
+      ytCur.deck = k;
+      ytBox.classList.toggle('show', !!c.show); ytBox.dataset.deck = k;
+      deckPlay(k, job);
+      if (job.seq) preloadNext();
+    });
+    clearInterval(ytTimer); ytTimer = setInterval(ytWatch, 100);
+    ytButtons();
+  }
+  function seqOpts(q) {
+    const s = q.sequence || {};
+    return { xf: s.crossfade != null ? s.crossfade : 0.6, gap: s.gap != null ? s.gap : 0 };
+  }
+  function preloadNext() {
+    const cur = ytCur; if (!cur || !cur.seq) return;
+    const n = clipsOf(QS[cur.qi]).length;
+    if (cur.i + 1 < n) deckLoad(1 - cur.deck, { qi: cur.qi, i: cur.i + 1, seq: true }, 'preload');
+  }
+  // Körs var 100 ms medan något spelas: sluttid, övertoning till nästa låt, knapptexter
+  function ytWatch() {
     const cur = ytCur;
-    if (!cur || !cur.seq) return ytStop();
-    const q = QS[cur.qi], n = clipsOf(q).length;
-    if (cur.i + 1 >= n) return ytStop();
-    clearInterval(ytTimer);
-    try { yt.stopVideo(); } catch (e) {}   // stop (inte paus) nollställer tiden inför nästa låt
-    const gap = q.sequence && q.sequence.gap != null ? q.sequence.gap : 1;
-    ytCur = { ...cur, gap: true }; ytButtons();
-    ytNext = setTimeout(() => { ytNext = null; if (ytCur && ytCur.seq) ytPlay({ qi: cur.qi, i: cur.i + 1, seq: true }); }, gap * 1000);
-  }
-  function ytStop() {
-    clearTimeout(ytNext); ytNext = null;
-    clearInterval(ytTimer); ytCur = null; ytPending = null; ytBox.classList.remove('show');
-    try { if (yt && yt.stopVideo) yt.stopVideo(); } catch (e) {}
+    if (!cur || cur.deck == null) return ytButtons();
+    const d = decks[cur.deck], job = d.job;
+    if (!job || !job.started) return ytButtons();
+    const c = srcOf(job); let t;
+    try { t = d.pl.getCurrentTime(); } catch (e) { return; }
+    if (cur.seq && !cur.switching) {
+      const q = QS[cur.qi], { xf, gap } = seqOpts(q), n = clipsOf(q).length, has = cur.i + 1 < n;
+      if (has && c.end != null && t >= c.end - (gap > 0 ? 0 : xf)) { switchToNext(xf, gap); return ytButtons(); }
+    }
+    if (c.end != null && t >= c.end + 0.2 && !cur.switching) clipEnded();
     ytButtons();
   }
+  function switchToNext(xf, gap) {
+    const cur = ytCur, from = cur.deck, to = 1 - from, next = { qi: cur.qi, i: cur.i + 1, seq: true };
+    cur.switching = true;
+    const go = () => {
+      if (ytCur !== cur) return;
+      deckPlay(to, next, gap > 0 ? 0 : xf);
+      cur.deck = to; cur.i = next.i; cur.switching = false; ytBox.dataset.deck = to;
+      setTimeout(() => { if (ytCur === cur) preloadNext(); }, (xf + 0.3) * 1000);
+      ytButtons();
+    };
+    if (gap > 0) {
+      fadeDeck(from, 0, 0.25, () => { try { decks[from].pl.pauseVideo(); } catch (e) { } });
+      cur.gap = true; setTimeout(() => { cur.gap = false; go(); }, gap * 1000);
+    } else {
+      fadeDeck(from, 0, xf, () => { try { decks[from].pl.pauseVideo(); } catch (e) { } });
+      go();
+    }
+  }
+  // Ett klipp (eller hela medleyt) tog slut av sig självt
+  function clipEnded() {
+    const cur = ytCur;
+    if (!cur) return;
+    if (cur.seq) {   // ett felande klipp mitt i medleyt: hoppa vidare
+      const n = clipsOf(QS[cur.qi]).length;
+      if (cur.i + 1 < n && !cur.switching) return switchToNext(0.05, 0);
+    }
+    ytStop(true);
+  }
+  function ytStop(natural) {
+    const cur = ytCur;
+    clearInterval(ytTimer); ytCur = null; ytWaiting = []; ytBox.classList.remove('show');
+    decks.forEach((d, k) => { if (d.pl) { if (natural && d.job && d.job.mode === 'play') fadeDeck(k, 0, 0.3, () => deckSilence(k)); else deckSilence(k); } });
+    ytButtons();
+    if (natural && cur) afterClip();
+  }
+  let ytToken = 0;
   function ytToggle(i) {
     if (i === 'seq') {
       if (ytCur && ytCur.qi === S.qi && ytCur.seq) return ytStop();
-      clearTimeout(ytNext); return ytPlay({ qi: S.qi, i: 0, seq: true });
+      ytStop(); ytCur = { qi: S.qi, i: 0, seq: true, token: ++ytToken };
+      return ytPlay({ ...ytCur });
     }
     if (ytCur && ytCur.qi === S.qi && ytCur.i === i && !ytCur.seq) return ytStop();
-    clearTimeout(ytNext); ytPlay({ qi: S.qi, i });
+    ytStop(); ytCur = { qi: S.qi, i, token: ++ytToken };
+    ytPlay({ ...ytCur });
   }
   function ytButtons() {
     const c = QS[S.qi] ? clipsOf(QS[S.qi]) : [];
@@ -632,50 +775,64 @@
       const bad = c.map((x, i) => ytErrs[S.qi + ':' + i] ? `${x.label || 'Klipp ' + (i + 1)}: ${[101, 150].includes(ytErrs[S.qi + ':' + i]) ? 'YouTube tillåter inte att videon spelas här' : 'YouTube-fel ' + ytErrs[S.qi + ':' + i]}` : '').filter(Boolean);
       errBox.textContent = bad.length ? '⚠ ' + bad.join(' · ') : '';
     }
+    const cur = ytCur && ytCur.qi === S.qi ? ytCur : null;
+    const d = cur && cur.deck != null ? decks[cur.deck] : null;
+    const loading = !d || !d.job || !d.job.started || cur.gap;
+    let remain = null, now = null;
+    if (!loading) {
+      try { now = d.pl.getCurrentTime(); const x = srcOf(d.job); if (x.end != null) remain = Math.max(0, x.end - now); } catch (e) { }
+    }
     document.querySelectorAll('[data-clip]').forEach(b => {
       if (b.dataset.clip === 'seq') {
-        const on = ytCur && ytCur.qi === S.qi && ytCur.seq;
+        const on = cur && cur.seq;
         b.classList.toggle('playing', !!on);
         let t = '▶ ' + b.dataset.label;
         if (on) {
-          const x = srcOf(ytCur), st = yt && yt.getPlayerState ? yt.getPlayerState() : -1;
-          const part = 'låt ' + (ytCur.i + 1) + ' av ' + c.length;
-          if (ytCur.gap) t = '⏹ ' + part + ' · nästa…';
-          else if (!ytReady || !ytCur.started || st === 3 || st === -1 || st === 5) t = '⏹ ' + part + ' · laddar…';
-          else t = '⏹ ' + part + (x.end != null ? ' · ' + fmtSecs(Math.max(0, x.end - yt.getCurrentTime())) + ' kvar' : '');
+          const part = 'låt ' + (cur.i + 1) + ' av ' + c.length;
+          t = '⏹ ' + part + (loading ? ' · laddar…' : remain != null ? ' · ' + fmtSecs(remain) + ' kvar' : '');
         }
         b.textContent = t; return;
       }
-      const i = +b.dataset.clip, on = ytCur && ytCur.qi === S.qi && ytCur.i === i && (!ytCur.seq || !ytCur.gap);
+      const i = +b.dataset.clip, on = cur && cur.i === i;
       const err = ytErrs[S.qi + ':' + i] || (on ? null : ytErrs.api && 'api');
-      b.classList.toggle('playing', !!on); b.classList.toggle('err', !!err);
+      b.classList.toggle('playing', !!on); b.classList.toggle('err', !!err && !on);
       let t = '▶ ' + b.dataset.label;
-      if (on && b.classList.contains('small')) { b.classList.remove('err'); b.textContent = '♪ ' + b.dataset.label; return; }
-      const x = on ? srcOf(ytCur) : c[i];
-      if (on) {
-        const st = yt && yt.getPlayerState ? yt.getPlayerState() : -1;
-        if (!ytReady || !ytCur.started || st === 3 || st === -1 || st === 5) t = '⏳ Laddar…';
-        else { const now = yt.getCurrentTime ? yt.getCurrentTime() : x.start;
-          t = '⏹ ' + b.dataset.label + ' · ' + (x.end != null ? fmtSecs(Math.max(0, x.end - now)) + ' kvar' : fmtSecs(now)); }
-      } else if (err && b.classList.contains('small')) t = '⚠ ' + b.dataset.label;
+      if (on && b.classList.contains('small')) t = '♪ ' + b.dataset.label;
+      else if (on) t = loading ? '⏳ Laddar…' : '⏹ ' + b.dataset.label + ' · ' + (remain != null ? fmtSecs(remain) + ' kvar' : fmtSecs(now || 0));
+      else if (err && b.classList.contains('small')) t = '⚠ ' + b.dataset.label;
       else if (err) t = err === 101 || err === 150 ? '⚠ ' + b.dataset.label + ' – får inte spelas inbäddat' : err === 'api' ? '⚠ YouTube nås inte' : '⚠ ' + b.dataset.label + ' – fel ' + err;
       b.textContent = t;
     });
   }
 
-  // Ljud: musik under frågor (inte på frågor med egna klipp), effekter vid fasbyten
+  // Ljud: mjuk musik i lobbyn, frågemusik (ej på frågor med klipp förrän klippet är slut),
+  // lågmäld musik vid rättning och ställning, egen vinnarsekvens på slutet
   let soundKey = null;
   function soundForPhase() {
-    const q = QS[S.qi], key = S.phase + '|' + S.qi;
+    const q = QS[S.qi], key = S.phase + '|' + S.qi + '|' + (S.step || 0);
     if (key === soundKey) return;
-    const prev = soundKey; soundKey = key;
-    if (S.phase === 'question' && q) {
+    const prev = (soundKey || '').split('|'); soundKey = key;
+    const stepOnly = prev[0] === S.phase && +prev[1] === S.qi;
+    if (S.phase === 'lobby') Music.mood('lobby');
+    else if (S.phase === 'question' && q) {
+      if (stepOnly) return;
       Music.sfx('start');
-      if (q.music !== false && !clipsOf(q).length) Music.question(S.qi);
-      else Music.stop(0.3);
+      if (q.music !== false && !clipsOf(q).length) Music.question(S.qi); else Music.stop(0.3);
     } else if (S.phase === 'reveal') {
+      if (stepOnly) return;   // steg 2 sköts av kartan själv
       Music.sfx('reveal');
-    } else Music.stop();
+      setTimeout(() => { if (S.phase === 'reveal' && !ytCur && !(q.type === 'map')) Music.mood('calm'); }, 1600);
+      if (q.type === 'map') setTimeout(() => { if (S.phase === 'reveal' && !S.step && !ytCur) Music.mood('calm'); }, 1600 + 5000);
+    } else if (S.phase === 'scores') { if (!ytCur) Music.mood('calm'); }
+  }
+  // När ett klipp har spelat klart: musik om det finns betänketid kvar, annars lugn musik
+  function afterClip() {
+    const q = QS[S.qi];
+    if (!q || q.music === false) return;
+    if (S.phase === 'question') {
+      const rem = q.time * 1000 - (Date.now() - S.qStart);
+      if (PREVIEW || rem > 6000) Music.question(S.qi);
+    } else if (S.phase === 'reveal' || S.phase === 'scores') Music.mood('calm');
   }
   function full() {
     soundForPhase();
@@ -686,6 +843,9 @@
     else if (S.phase === 'question') { app.innerHTML = questionHTML(q); if (q.showMap) drawShowMap(q); }
     else if (S.phase === 'reveal') { app.innerHTML = revealHTML(q); if (q.type === 'map') drawMap(q); }
     else app.innerHTML = scoresHTML(S.phase === 'end');
+    if (S.phase === 'end') { playEnd(); const re = $('#replayend'); if (re) re.onclick = () => { re.blur(); render(true); }; }
+    else { endTimers.forEach(clearTimeout); endTimers = []; }
+    fitIopts();
     const go = $('#go');
     if (go) go.onclick = () => { go.blur(); next(); };
     const rs = $('#reset');
@@ -724,7 +884,7 @@
         <div class="url">${esc(url.replace(/^https?:\/\//, ''))}</div>
       </div>
       <div class="side">
-        <div id="teams" class="teams"></div>
+        <div id="teams" class="players"></div>
         <button class="btn big" id="go">Starta quizet ▶</button>
         <p class="hint" id="imgstatus"></p>
         <p class="hint"><label class="link">välj bildmapp på datorn<input type="file" id="imgdir" webkitdirectory multiple hidden></label> ·
@@ -735,6 +895,7 @@
           <button class="link" id="test">öppna testspelare</button> ·
           <button class="link" id="kickall">ta bort alla spelare</button> ·
           <button class="link" id="reset">nollställ poäng</button></p>
+        <p class="hint ver">Version ${BUILD}</p>
       </div></div>`;
   }
 
@@ -751,7 +912,7 @@
         `<p class="hint big">✍️ (skriv ${ps.length > 1 ? 'dina svar' : 'ditt svar'} på whiteboarden)</p>`;
     }
     else if (q.type === 'date') body = `<p class="hint big">📅 Ställ in ${{ day: 'datumet', month: 'månad och år', year: 'årtalet' }[datePrecision(q)]} på mobilen</p>`;
-    else if (q.type === 'number') body = (Array.isArray(q.labels) ? `<ol class="bparts">${q.labels.map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '') +
+    else if (q.type === 'number') body = (Array.isArray(q.labels) ? `<ol class="bparts ${q.labels.every(l => /^[\d\s,.;:–-]+$/.test(l)) ? 'seq' : ''}">${q.labels.map(l => `<li>${esc(l).replace(/,\s*/g, ', ')}${/^[\d\s,.;:–-]+$/.test(l) ? ', <span class="qm">?</span>' : ''}</li>`).join('')}</ol>` : '') +
       `<p class="hint big">🔢 Skriv ${Array.isArray(q.answer) ? 'dina svar' : 'din gissning'} på mobilen${q.unit ? ` (${esc(q.unit)})` : ''}</p>`;
     else if (q.type === 'order') body = `<div class="olist">${q.ends ? `<div class="oend">${esc(q.ends[0])}</div>` : ''}
       ${shownItems(S.qi).map(x => `<div class="oitem tv">${esc(x.text)}</div>`).join('')}
@@ -762,7 +923,7 @@
         ? `🔤 Hitta det längsta ordet! Skicka gärna flera – ditt längsta räknas · längst får ${q.maxPoints || 1500} p`
         : `🔤 Bilda ord på mobilen · minst ${wordMin(q)} bokstäver · längre ord ger fler ordpoäng${q.unique !== false ? ' · ord som bara du hittar ger dubbelt' : ''} · bäst får ${q.maxPoints || 1500} p`}</p>`;
     else body = `<p class="hint big">📍 Sätt ut en kartnål på mobilen</p>`;
-    return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''} ${clipsOf(q).length ? 'hasclips' : ''}">${head(q)}
+    return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''} ${q.images ? 'hasiopts' : ''} ${clipsOf(q).length ? 'hasclips' : ''}">${head(q)}
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
       <h2 class="qtext">${esc(q.text)}</h2>
       ${clipBtns(q)}
@@ -774,7 +935,7 @@
 
   function revealHTML(q) {
     const A = S.answers[S.qi] || {}, P = S.players;
-    const pl = pid => P[pid] || { name: '?', team: 0 };
+    const pl = pid => P[pid] || { name: '?' };
     let body;
     if (q.type === 'choice' && q.images) {
       body = imgOpts(q, i => {
@@ -792,14 +953,15 @@
       }).join('')}</div>`;
     } else if (q.type === 'board') {
       const ps = boardParts(q), multi = ps.length > 1;
-      const ids = Object.keys(P).sort((a, b) => (P[a].team - P[b].team) || P[a].name.localeCompare(P[b].name, 'sv'));
+      const ids = Object.keys(P).sort((a, b) => P[a].name.localeCompare(P[b].name, 'sv'));
       const mk = pid => (A[pid] && A[pid].marks) || ps.map(() => null);
       const state = m => m.every(x => x === null) ? '' : m.every(x => x === true) ? 'ok' : m.every(x => x === false) ? 'no' : (m.some(x => x === true) ? 'part' : 'no');
-      body = `<ol class="bparts answers">${ps.map(p => `<li>${p.q ? esc(p.q) + ' → ' : ''}<b>${esc(p.a)}</b></li>`).join('')}</ol>
+      body = (S.step ? `<ol class="bparts answers pop">${ps.map(p => `<li>${p.q ? esc(p.q) + ' → ' : ''}<b>${esc(p.a)}</b></li>`).join('')}</ol>`
+          : `<p class="answer muted">🔒 Facit är dolt – tryck <b>Visa facit</b> när alla är klara</p>`) + `
         <div class="bcards">${ids.map(pid => {
           const m = mk(pid), pts = A[pid] ? A[pid].points : 0;
           const btns = (i, extra) => `<span class="bbtns ${extra || ''}"><button class="bok ${m[i] === true ? 'on' : ''}" data-mark="${esc(pid)}|${i}|1">✓</button><button class="bno ${m[i] === false ? 'on' : ''}" data-mark="${esc(pid)}|${i}|0">✗</button></span>`;
-          return `<div class="bcard ${state(m)}" style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+          return `<div class="bcard ${state(m)}" style="--c:${pcol(pid)}">
             <div class="bhead"><span class="bname">${esc(pl(pid).name)}</span>${multi ? `<span class="bpts">+${pts}</span>` : btns(0)}</div>
             ${multi ? `<div class="brows">${ps.map((_, i) => `<span class="brow"><span class="bnum">${i + 1}</span>${btns(i)}</span>`).join('')}</div>
               <div class="ball"><button data-markall="${esc(pid)}|1">alla ✓</button><button data-markall="${esc(pid)}|0">alla ✗</button></div>` : ''}
@@ -809,15 +971,16 @@
     } else if (q.type === 'text') {
       const ids = Object.keys(A).sort((a, b) => (A[b].correct ? 1 : 0) - (A[a].correct ? 1 : 0));
       body = `<div class="answer">Rätt svar: <b>${esc(q.answer)}</b></div>
-        <div class="cards">${ids.map(pid => `<button class="acard ${A[pid].correct ? 'ok' : 'no'}" data-toggle="${esc(pid)}" style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+        <div class="cards">${ids.map(pid => `<button class="acard ${A[pid].correct ? 'ok' : 'no'}" data-toggle="${esc(pid)}" style="--c:${pcol(pid)}">
           <span class="aname">${esc(pl(pid).name)}</span><span class="aval">${esc(A[pid].value)}</span>
           <span class="amark">${A[pid].correct ? '✓' : '✗'}</span></button>`).join('') || '<p class="hint">Inga svar</p>'}</div>
         <p class="hint">Klicka på ett svar för att ändra rätt/fel</p>`;
     } else if (q.type === 'map') {
       const ids = shown(q);
-      body = `<div class="mapwrap"><div id="map"></div>
-        <ol class="maplist">${ids.map(pid => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
-          <b>${esc(pl(pid).name)}</b><span>${fmtKm(A[pid].km)}</span><span class="pts">+${A[pid].points}</span></li>`).join('') || '<li>Inga nålar</li>'}</ol></div>${summary(q)}`;
+      body = S.step ? `<div class="mapwrap"><div id="map"></div>
+        <ol class="maplist anim">${ids.map((pid, i) => `<li style="--c:${pcol(pid)};--d:${2.2 + i * 0.25}s">
+          <b>${esc(pl(pid).name)}</b><span>${fmtKm(A[pid].km)}${A[pid].draft ? ' <small>(ej låst)</small>' : ''}</span><span class="pts">+${A[pid].points}</span></li>`).join('') || '<li>Inga nålar</li>'}</ol></div>${summary(q)}`
+        : `<div class="mapwrap one"><div id="map"></div></div>`;
     } else if (q.type === 'words') {
       const ids = shown(q), found = new Map();
       for (const pid in A) for (const w of validWords(S.qi, A[pid])) {
@@ -830,7 +993,7 @@
       for (const pid in A) for (const w of A[pid].bad) unknown[w] = (unknown[w] || 0) + 1;
       const ap = approved(S.qi), unk = Object.keys(unknown).sort();
       body = `<div class="wordgrid">
-        <ol class="maplist">${ids.map(pid => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+        <ol class="maplist">${ids.map(pid => `<li style="--c:${pcol(pid)}">
           <b>${esc(pl(pid).name)}</b><span>${q.mode === 'longest' ? `${A[pid].raw} bokstäver` : `${A[pid].count} ord · ${A[pid].raw} ordp.`}</span><span class="pts">+${A[pid].points} <small>${esc((A[pid].longest || '').toUpperCase())}</small></span></li>`).join('') || '<li>Inga ord</li>'}</ol>
         <div class="wcol"><h3>Längsta orden</h3>${longest.map(w => `<div class="wrow"><b>${esc(w.toUpperCase())}</b><span>${esc(found.get(w).join(', '))}</span></div>`).join('') || '<p class="hint">Inga ord</p>'}</div>
         <div class="wcol"><h3>Ingen hittade</h3><div class="wchips">${missed.map(w => `<span class="wchip">${esc(w.toUpperCase())}</span>`).join('')}</div>
@@ -842,7 +1005,7 @@
       body = `<div class="mapwrap"><div class="olist">${q.ends ? `<div class="oend">${esc(q.ends[0])}</div>` : ''}
           ${orderItems(q).map((x, i) => `<div class="oitem tv right"><span class="onum">${i + 1}</span><span class="otxt">${esc(x.text)}</span>${x.info ? `<span class="oinfo">${esc(x.info)}</span>` : ''}</div>`).join('')}
           ${q.ends ? `<div class="oend">${esc(q.ends[1])}</div>` : ''}</div>
-        <ol class="maplist">${ids.map(pid => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+        <ol class="maplist">${ids.map(pid => `<li style="--c:${pcol(pid)}">
           <b>${esc(pl(pid).name)}</b><span>${A[pid].right}/${n} rätt</span><span class="pts">+${A[pid].points}</span></li>`).join('') || '<li>Inga svar</li>'}</ol></div>${summary(q)}`;
     } else {
       // datum och siffror: tidslinje/tallinje + lista
@@ -850,18 +1013,18 @@
       const val = pid => q.type === 'date' ? dateUnits(q, A[pid].value) : A[pid].value;
       const sub = pid => q.type === 'date' ? fmtDateDiff(q, A[pid].diff) : A[pid].diff === 0 ? 'exakt rätt' : `${fmtNum(A[pid].diff)} ifrån`;
       body = `${multi ? '' : lineHTML(q, ids, val)}
-        <ol class="maplist cols">${ids.map((pid, i) => `<li style="--c:${TEAM_COLORS[pl(pid).team % 4]}">
+        <ol class="maplist cols">${ids.map((pid, i) => `<li style="--c:${pcol(pid)}">
           <b>${i + 1}. ${esc(pl(pid).name)}</b><span>${esc(fmtValue(q, A[pid].value))}</span><span class="pts">+${A[pid].points} <small>${esc(sub(pid))}</small></span></li>`).join('') || '<li>Inga svar</li>'}</ol>${summary(q)}`;
     }
-    return `<div class="qwrap reveal">${head(q)}
+    return `<div class="qwrap reveal ${q.images ? 'hasiopts' : ''}">${head(q)}
       <h2 class="qtext small">${esc(q.text)}</h2>
       ${clipBtns(q)}
-      ${q.type === 'map' ? `<div class="answer">⭐ ${esc(q.target.name)}</div>` : ''}
+      ${q.type === 'map' ? (S.step ? `<div class="answer pop">⭐ ${esc(q.target.name)}</div>` : `<div class="answer muted">📍 ${Object.keys(A).length} nålar – var ligger rätt plats?</div>`) : ''}
       ${q.type === 'date' || q.type === 'number' ? `<div class="answer">Rätt svar: <b>${esc(answerText(q))}</b></div>` : ''}
       ${q.type === 'order' ? `<div class="answer">Rätt ordning:</div>` : ''}
       ${q.type === 'words' ? `<div class="answer">Längsta möjliga: <b>${esc(answerText(q))}</b> · ${wordSet(q).size} ord i ordlistan</div>` : ''}
       ${body}
-      <div class="ctrl"><button class="btn" id="go">${PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : 'Visa ställning'}</button></div></div>`;
+      <div class="ctrl"><button class="btn" id="go">${twoStep(q) && !S.step ? (q.type === 'map' ? 'Visa rätt plats ⭐' : 'Visa facit ✔') : PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : 'Visa ställning'}</button></div></div>`;
   }
 
   function shown(q) { const ids = closest(S.qi), n = topN(q); return n ? ids.slice(0, n) : ids; }
@@ -884,8 +1047,8 @@
     const pos = x => ((x - lo) / (hi - lo) * 100).toFixed(2);
     const lbl = x => q.type === 'number' ? fmtNum(x) : unitsLabel(q, x);
     const dots = ids.map((pid, i) => {
-      const p = S.players[pid] || { name: '?', team: 0 };
-      return `<div class="ldot ${i % 2 ? 'up2' : 'up'}" style="left:${pos(val(pid))}%;--c:${TEAM_COLORS[p.team % 4]}"><span>${esc(p.name)}</span></div>`;
+      const p = S.players[pid] || { name: '?' };
+      return `<div class="ldot ${i % 2 ? 'up2' : 'up'}" style="left:${pos(val(pid))}%;--c:${pcol(pid)}"><span>${esc(p.name)}</span></div>`;
     }).join('');
     return `<div class="line"><div class="laxis"></div>${dots}
       <div class="lstar" style="left:${pos(correct)}%">⭐<span>${esc(answerText(q))}</span></div>
@@ -903,38 +1066,110 @@
     setTimeout(() => map && map.invalidateSize(), 50);
     if (sm.marker !== false) L.circleMarker(ll, { radius: 14, color: '#fff', weight: 4, fillColor: '#f5c84c', fillOpacity: 1 }).addTo(map);
   }
+  let mapToken = 0;
   function drawMap(q) {
     if (typeof L === 'undefined') return;
+    const tok = ++mapToken, later = (ms, f) => setTimeout(() => { if (tok === mapToken && map) f(); }, ms);
     const A = S.answers[S.qi] || {};
-    map = L.map('map', { zoomControl: false, attributionControl: true });
+    map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
     mapLayer(q.revealStyle || Q.revealStyle || 'labels', Q.cartoKey).addTo(map);
-    const t = [q.target.lat, q.target.lng], pts = [t];
-    for (const pid of shown(q)) {
-      const p = S.players[pid] || { name: '?', team: 0 }, a = A[pid], ll = [a.value.lat, a.value.lng];
-      const col = TEAM_COLORS[p.team % 4];
-      L.polyline([t, ll], { color: col, weight: 3, dashArray: '6 8' }).addTo(map);
-      L.circleMarker(ll, { radius: 10, color: '#fff', weight: 3, fillColor: col, fillOpacity: 1 }).addTo(map)
-        .bindTooltip(esc(p.name), { permanent: true, direction: 'right', className: 'tip' });
-      pts.push(ll);
+    const t = [q.target.lat, q.target.lng];
+    const ids = shown(q).filter(pid => A[pid] && A[pid].value);
+    const ll = pid => [A[pid].value.lat, A[pid].value.lng];
+    const pin = (pid, anim) => L.marker(ll(pid), {
+      icon: L.divIcon({ className: 'mpin' + (anim ? ' pop' : ''), html: `<span style="--c:${pcol(pid)}"></span>`, iconSize: [26, 26], iconAnchor: [13, 13] })
+    }).addTo(map).bindTooltip(esc((S.players[pid] || { name: '?' }).name), { permanent: true, direction: 'right', className: 'tip' + (anim ? ' pop' : '') });
+    const fit = (pts, opts) => {
+      if (pts.length > 1) map.fitBounds(pts, { padding: [70, 70], maxZoom: 12, ...opts });
+      else if (pts.length === 1) map.setView(pts[0], 5);
+      else map.setView([25, 10], 2);
+    };
+    if (!S.step) {
+      // Steg 1: deltagarnas nålar ploppar upp en och en, i slumpad ordning
+      fit(ids.map(ll));
+      const order = ids.slice().sort(() => Math.random() - 0.5);
+      const gap = Math.max(250, Math.min(650, 4000 / Math.max(1, order.length)));
+      order.forEach((pid, i) => later(700 + i * gap, () => { pin(pid, true); Music.sfx('pop'); }));
+      return;
     }
-    L.marker(t, { icon: L.divIcon({ className: 'star', html: '⭐', iconSize: [44, 44], iconAnchor: [22, 22] }) }).addTo(map);
-    if (pts.length > 1) map.fitBounds(pts, { padding: [70, 70], maxZoom: 13 });
-    else map.setView(t, 6);
+    // Steg 2: nålarna står kvar, kartan glider ut, stjärnan landar, streck och avstånd ritas
+    ids.forEach(pid => pin(pid, false));
+    fit(ids.map(ll));
+    later(250, () => {
+      if (ids.length) map.flyToBounds([t, ...ids.map(ll)], { padding: [80, 80], maxZoom: 12, duration: 1.1 });
+      else map.flyTo(t, 6, { duration: 1.1 });
+    });
+    later(1450, () => {
+      L.marker(t, { icon: L.divIcon({ className: 'star', html: '<span class="sdrop">⭐</span>', iconSize: [48, 48], iconAnchor: [24, 24] }), zIndexOffset: 1000 }).addTo(map);
+      Music.sfx('target');
+    });
+    ids.slice().reverse().forEach((pid, i) => later(1900 + i * 140, () => {
+      const line = L.polyline([t, ll(pid)], { color: pcol(pid), weight: 3, opacity: .9, className: 'mline' }).addTo(map);
+      const el = line.getElement && line.getElement();
+      if (el) { el.setAttribute('pathLength', '1'); }
+      const mid = [(t[0] + ll(pid)[0]) / 2, (t[1] + ll(pid)[1]) / 2];
+      L.marker(mid, { interactive: false, icon: L.divIcon({ className: 'kmtag', html: `<span style="--c:${pcol(pid)}">${fmtKm(A[pid].km)}</span>`, iconSize: [0, 0] }) }).addTo(map);
+    }));
+    ids.forEach((pid, i) => later(2200 + i * 250, () => Music.sfx('tally')));
+    later(2600 + ids.length * 250, () => { if (S.phase === 'reveal' && !ytCur) Music.mood('calm'); });
   }
 
   function scoresHTML(end) {
-    const ts = teamScores(), max = Math.max(1, ...ts);
-    const order = Q.teams.map((n, i) => ({ n, i, s: ts[i] })).sort((a, b) => b.s - a.s);
-    const tie = order.length > 1 && order[0].s === order[1].s;
-    const title = end ? (tie ? '🎆 Oavgjort! 🎆' : `🎆 ${esc(order[0].n)} vinner! 🎆`) : `Ställning efter fråga ${S.qi + 1}`;
-    const bars = Q.teams.map((n, i) => `<div class="tbar" style="--c:${TEAM_COLORS[i % 4]}">
-      <span class="tname">${esc(n)}</span><div class="track"><div class="fill" style="width:${ts[i] / max * 100}%"></div></div>
-      <span class="tscore">${ts[i]}</span></div>`).join('');
-    const pl = ranking().map(p => `<li style="--c:${TEAM_COLORS[p.team % 4]}"><span>${esc(p.name)}</span><b>${p.score}</b></li>`).join('');
-    const btn = end ? `<button class="btn alt" id="kickall">Töm lagen</button><button class="btn" id="reset">Till lobbyn – spela igen</button>`
-      : `<button class="btn" id="go">${S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Visa vinnaren 🏆'}</button>`;
-    return `<div class="scores ${end ? 'end' : ''}"><h1 class="title">${title}</h1>
-      <div class="bars">${bars}</div><ol class="plist">${pl}</ol><div class="ctrl">${btn}</div></div>`;
+    if (end) return endHTML();
+    const r = ranking(), max = Math.max(1, ...r.map(p => p.score));
+    const rows = r.slice(0, 12).map((p, i) => `<div class="tbar" style="--c:${pcol(p.pid)};--d:${i * 0.07}s">
+      <span class="tname">${i + 1}. ${esc(p.name)}</span><div class="track"><div class="fill" style="width:${p.score / max * 100}%"></div></div>
+      <span class="tscore">${p.score}</span></div>`).join('') || '<p class="hint">Inga deltagare</p>';
+    const more = r.length > 12 ? `<p class="hint">… och ${r.length - 12} till</p>` : '';
+    return `<div class="scores"><h1 class="title">Ställning efter fråga ${S.qi + 1}</h1>
+      <div class="bars">${rows}</div>${more}
+      <div class="ctrl"><button class="btn" id="go">${S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Visa vinnaren 🏆'}</button></div></div>`;
+  }
+  // Slutskärmen: plats 3 och 2 visas, trumvirvel, sedan vinnaren med fanfar och konfetti
+  function endHTML() {
+    const r = ranking(), top = r.length ? r[0].score : 0;
+    const winners = r.filter(p => p.score === top && r.length);
+    const pod = (p, place) => p ? `<div class="pod p${place} hide" data-place="${place}" style="--c:${pcol(p.pid)}">
+      <div class="pname">${esc(p.name)}</div><div class="pscore">${p.score} p</div><div class="pblock">${place}</div></div>` : '<div class="pod empty"></div>';
+    const second = winners.length > 1 ? null : r[1], third = winners.length > 1 ? null : r[2];
+    const firstHTML = winners.length > 1
+      ? `<div class="pod p1 hide" data-place="1" style="--c:#ffd23f"><div class="pname">${winners.map(w => esc(w.name)).join(' & ')}</div><div class="pscore">${top} p</div><div class="pblock">1</div></div>`
+      : pod(r[0], 1);
+    const rest = r.slice(winners.length > 1 ? winners.length : 3).map((p, i) => `<li style="--c:${pcol(p.pid)}"><span>${(winners.length > 1 ? winners.length : 3) + i + 1}. ${esc(p.name)}</span><b>${p.score}</b></li>`).join('');
+    return `<div class="scores end"><h1 class="title" id="endtitle">${r.length ? 'Och vinnaren är …' : 'Slut!'}</h1>
+      <div class="podium">${pod(second, 2)}${firstHTML}${pod(third, 3)}</div>
+      ${rest ? `<ol class="plist rest hide">${rest}</ol>` : ''}
+      <div class="ctrl hide" id="endctrl"><button class="btn alt" id="replayend">🔁 Visa igen</button><button class="btn alt" id="kickall">Töm listan</button><button class="btn" id="reset">Till lobbyn – spela igen</button></div>
+      <div id="confetti"></div></div>`;
+  }
+  let endTimers = [];
+  function playEnd() {
+    endTimers.forEach(clearTimeout); endTimers = [];
+    const at = (ms, f) => endTimers.push(setTimeout(() => { if (S.phase === 'end') f(); }, ms));
+    const show = sel => { const el = document.querySelector(sel); if (el) el.classList.remove('hide'); };
+    const r = ranking(), top = r.length ? r[0].score : 0, winners = r.filter(p => p.score === top);
+    if (!r.length) { show('#endctrl'); return; }
+    Music.stop(0.5);
+    let t = 600;
+    if (document.querySelector('.pod.p3')) { at(t, () => { show('.pod.p3'); Music.sfx('place'); }); t += 1600; }
+    if (document.querySelector('.pod.p2')) { at(t, () => { show('.pod.p2'); Music.sfx('place'); }); t += 1700; }
+    at(t, () => { Music.sfx('drumroll'); const ti = $('#endtitle'); if (ti) ti.classList.add('tense'); });
+    t += 3000;
+    at(t, () => {
+      show('.pod.p1'); Music.sfx('fanfare'); confetti();
+      const ti = $('#endtitle');
+      if (ti) { ti.classList.remove('tense'); ti.textContent = winners.length > 1 ? '🎆 Delad seger! 🎆' : `🎆 ${winners[0].name} vinner! 🎆`; }
+    });
+    at(t + 2200, () => { Music.mood('party'); show('.plist.rest'); show('#endctrl'); });
+  }
+  function confetti() {
+    const box = $('#confetti'); if (!box) return;
+    const cols = ['#ff4d6d', '#3fa7ff', '#ffd23f', '#5ee08a', '#c77dff', '#ff9f1c', '#fff'];
+    let h = '';
+    for (let i = 0; i < 160; i++) {
+      h += `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};--x:${(Math.random() * 2 - 1) * 25}vw;--r:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * 1.2}s;animation-duration:${2.8 + Math.random() * 2.2}s;${i % 3 ? '' : 'border-radius:50%;'}"></i>`;
+    }
+    box.innerHTML = h;
   }
 
   // Delar som uppdateras utan att hela skärmen ritas om
@@ -943,11 +1178,11 @@
     if (st) st.innerHTML = `<span class="dot ${peerOk ? 'ok' : 'bad'}"></span>${typeof Peer === 'undefined' ? 'PeerJS saknas (internet?)' : peerOk ? 'Online' : 'Ansluter…'}
       · Kod <b>${S.room}</b> · ${conns.size} anslutna`;
     const t = $('#teams');
-    if (t) t.innerHTML = Q.teams.map((name, i) => {
-      const chips = Object.keys(S.players).filter(pid => S.players[pid].team === i)
-        .map(pid => `<span class="chip ${conns.has(pid) ? '' : 'off'}">${esc(S.players[pid].name)}${S.phase === 'lobby' ? `<button class="kick" data-kick="${esc(pid)}" title="Ta bort">✕</button>` : ''}</span>`).join('');
-      return `<div class="team" style="--c:${TEAM_COLORS[i % 4]}"><h3>${esc(name)}</h3>${chips || '<span class="empty">Inga spelare än</span>'}</div>`;
-    }).join('');
+    if (t) {
+      const ids = Object.keys(S.players).sort((a, b) => S.players[a].joined - S.players[b].joined);
+      const chips = ids.map(pid => `<span class="chip ${conns.has(pid) ? '' : 'off'}" style="--c:${pcol(pid)}">${esc(S.players[pid].name)}${S.phase === 'lobby' ? `<button class="kick" data-kick="${esc(pid)}" title="Ta bort">✕</button>` : ''}</span>`).join('');
+      t.innerHTML = `<div class="team"><h3>Med i quizet · ${ids.length}</h3>${chips || '<span class="empty">Inga deltagare än – skanna QR-koden</span>'}</div>`;
+    }
     if (t) t.onclick = ev => { const b = ev.target.closest('[data-kick]'); if (b) kick(b.dataset.kick); };
     const an = $('#answered');
     if (an && S.phase === 'question') {
@@ -958,8 +1193,8 @@
         ? `<div class="count">Antal ord · ${Object.values(A).filter(a => a.done).length} / ${ids.length} är klara</div>`
         : `<div class="count">${Object.keys(A).length} / ${ids.length} har svarat</div>`) +
         (QS[S.qi].type === 'words'
-          ? ids.map(pid => `<span class="chip ${A[pid] && A[pid].done ? 'done' : ''}" style="--c:${TEAM_COLORS[S.players[pid].team % 4]}">${A[pid] && A[pid].done ? '✓ ' : ''}${esc(S.players[pid].name)} · ${A[pid] ? A[pid].value.length + A[pid].bad.length : 0}</span>`).join('')
-          : ids.map(pid => `<span class="chip ${A[pid] ? 'done' : ''}" style="--c:${TEAM_COLORS[S.players[pid].team % 4]}">${A[pid] ? '✓ ' : ''}${esc(S.players[pid].name)}</span>`).join(''));
+          ? ids.map(pid => `<span class="chip ${A[pid] && A[pid].done ? 'done' : ''}" style="--c:${pcol(pid)}">${A[pid] && A[pid].done ? '✓ ' : ''}${esc(S.players[pid].name)} · ${A[pid] ? A[pid].value.length + A[pid].bad.length : 0}</span>`).join('')
+          : ids.map(pid => `<span class="chip ${A[pid] ? 'done' : ''}" style="--c:${pcol(pid)}">${A[pid] ? '✓ ' : ''}${esc(S.players[pid].name)}</span>`).join(''));
     }
     tick();
   }
@@ -970,7 +1205,7 @@
     if (bar) bar.style.width = Math.max(0, rem / (q.time * 1000) * 100) + '%';
     if (secs) secs.textContent = Math.max(0, Math.ceil(rem / 1000));
     if (PREVIEW) { if (bar) bar.style.width = '100%'; if (secs) secs.textContent = q.time; return; }
-    if (q.music !== false && !clipsOf(q).length) Music.countdown(rem);
+    if (q.music !== false && !ytCur) Music.countdown(rem);
     if (rem <= 0) { Music.sfx('timeup'); reveal(); }
   }
 
@@ -987,7 +1222,7 @@
   const cycleSnd = () => {
     const l = Music.setLevel((Music.level + 2) % 3);   // 2 → 1 → 0 → 2
     showSnd();
-    if (l > 0 && S.phase === 'question' && !Music.playing && QS[S.qi] && QS[S.qi].music !== false && !clipsOf(QS[S.qi]).length) Music.question(S.qi);
+    if (l > 0 && !Music.playing && !ytCur) { soundKey = null; soundForPhase(); }
   };
   sndBtn.onclick = e => { e.currentTarget.blur(); cycleSnd(); };
   document.body.appendChild(sndBtn); showSnd();
@@ -1001,7 +1236,7 @@
     document.body.classList.add('preview');
     const bar = document.createElement('div'); bar.className = 'pvbar';
     bar.innerHTML = `<b>👀 Granskningsläge</b><button id="pvprev">◀</button><select id="pvjump"></select><button id="pvnext">▶</button>
-      <span>→/mellanslag nästa · ← tillbaka</span>`;
+      <span>→/mellanslag nästa · ← tillbaka · version ${BUILD}</span>`;
     document.body.appendChild(bar);
     const sel = bar.querySelector('#pvjump');
     sel.innerHTML = QS.map((q, i) => `<option value="${i}">${i + 1}. ${esc((q.text || '').slice(0, 50))}</option>`).join('');

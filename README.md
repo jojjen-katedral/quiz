@@ -14,8 +14,12 @@ pratar direkt med TV-sidan via [PeerJS](https://peerjs.com) (WebRTC).
 ## På festen
 
 - Öppna **`.../host.html`** i webbläsaren på datorn som är kopplad till TV:n och tryck ⛶ för helskärm.
-- Gästerna skannar QR-koden, skriver sitt namn och väljer lag.
+- Gästerna skannar QR-koden och skriver sitt namn. Varje mobil är en deltagare – en person, eller ett lag som delar skärm och whiteboard.
 - **Mellanslag** (eller knappen) tar quizet till nästa steg: fråga → svar → ställning → nästa fråga.
+- Kartfrågor och whiteboardfrågor visas i två steg: först nålarna/whiteboardsen, sedan (på nytt tryck) rätt plats eller facit.
+- En nål som satts ut men inte låsts räknas som svar när tiden är slut.
+- Ljud: mjuk musik i lobbyn, frågemusik (startar efter klippet på frågor med klipp), lågmäld musik vid rättning, trumvirvel och fanfar för vinnaren. 🔊-knappen eller **M** växlar ljudnivå.
+- Versionen syns längst ner i lobbyn – kolla den om en ändring inte verkar ha slagit igenom (GitHub Pages kan dröja ~10 min).
 - Svaren visas automatiskt när tiden är ute eller när alla har svarat.
 - Vid fritextfrågor kan du klicka på ett svar på TV:n för att ändra det mellan rätt och fel.
 - Om en mobil låser sig eller sidan laddas om ansluter den igen av sig själv och behåller sina poäng.
@@ -47,7 +51,7 @@ den första raden i menyn är `lat, lng`.
 Med `showTop: 3` visar TV:n bara de tre bästa vid kartnål, datum, siffror, ordning och ordjakt.
 Alla ser ändå sin egen placering på mobilen.
 
-Lagets poäng är summan av medlemmarnas poäng. Sätt `teamScoring: 'average'` om lagen är olika stora.
+Poängen räknas per deltagare (mobil). Vill ni tävla i lag delar laget en mobil.
 
 ## Bra att veta
 

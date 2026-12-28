@@ -1,6 +1,9 @@
 // Gemensamma hjälpfunktioner för TV- och mobilsidan
 const PEER_PREFIX = 'nyarsquiz-v1-';
 const TEAM_COLORS = ['#ff4d6d', '#3fa7ff', '#ffd23f', '#5ee08a'];
+// En färg per deltagare (person eller lag vid en gemensam skärm)
+const PLAYER_COLORS = ['#ff4d6d', '#3fa7ff', '#ffd23f', '#5ee08a', '#c77dff', '#ff9f1c', '#2ec4b6', '#ff70a6',
+  '#9bf6ff', '#caffbf', '#ffc6ff', '#fdffb6', '#e76f51', '#8ecae6', '#b5e48c', '#f4a261'];
 const OPT_COLORS = ['#e63950', '#2f7de1', '#d99a0b', '#2fae5f'];
 const OPT_SHAPES = ['▲', '◆', '●', '■'];
 const TYPE_LABEL = { choice: 'Flerval', text: 'Fritext', map: 'Kartnål', date: 'Datum', number: 'Gissa siffran', order: 'Rätt ordning', words: 'Ordjakt', board: 'Whiteboard' };
