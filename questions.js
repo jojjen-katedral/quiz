@@ -325,6 +325,57 @@ window.QUIZ = {
       images: ['bilder/watermarked_img_3223316961201288599.jpg', 'bilder/watermarked_img_5007154745111393339.jpg', 'bilder/watermarked_img_13032809797948910195.jpg', 'bilder/watermarked_img_14493451828282174265.jpg'],
       answer: 1,            // A röd, B grön (rätt), C blå, D gul
       time: 20
+    },
+    // ===== 8. USA:s bombning av Havanna =====
+    {
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/AttackCuba.webp',
+      target: { lat: 23.1458, lng: -82.3333, name: 'Örlogsvarvet i Casablanca, Havannas hamn (Kuba)' },
+      maxKm: 1500,
+      time: 40
+    },
+    {
+      type: 'board', text: 'Vad är den röda tråden i varje låtgrupp?',
+      // En medley-knapp per grupp – låtarna i gruppen tonas in i varandra. Tider: start/end.
+      groupOptions: { crossfade: 0.6 },
+      groups: [
+        { label: 'Grupp 1', clips: [   // Röd
+          { youtube: 'https://youtu.be/Fpu5a0Bl8eY', start: '0:30', end: '0:45', alt: ['https://youtu.be/AT_0zXw2rRo'] },   // Nena – 99 Luftballons
+          { youtube: 'https://youtu.be/NCOtREEomxg', start: '0:30', end: '0:45', alt: ['https://youtu.be/KmnLGmWblhU'] },   // Kapten Röd – In kommer ting
+          { youtube: 'https://youtu.be/mzJj5-lubeM', start: '0:30', end: '0:45', alt: ['https://youtu.be/U7k2qv8KTDI'] },   // Red Hot Chili Peppers – Scar Tissue
+          { youtube: 'https://youtu.be/T9Jcs45GhxU', start: '0:30', end: '0:45', alt: ['https://youtu.be/9HMDUtirtJM'] },   // Chris de Burgh – The Lady in Red
+        ] },
+        { label: 'Grupp 2', clips: [   // Säldjur
+          { youtube: 'https://youtu.be/TIbDH0-E1n8', start: '0:30', end: '0:45', alt: ['https://youtu.be/dqOFHyQHEF4'] },   // The Beatles – I Am the Walrus
+          { youtube: 'https://youtu.be/hDd2G_V1rzc', start: '0:30', end: '0:45', alt: ['https://youtu.be/Kwdweif1YI0'] },   // Seal – Kiss from a Rose
+          { youtube: 'https://youtu.be/0BU4PMtMakA', start: '0:30', end: '0:45', alt: ['https://youtu.be/sXNAP89rplM'] },   // Stevie Wonder – Signed, Sealed, Delivered I’m Yours
+        ] },
+        { label: 'Grupp 3', clips: [   // Bär
+          { youtube: 'https://youtu.be/u9l0YBKcGnY', start: '0:30', end: '0:45', alt: ['https://youtu.be/55_9o8LoWiw'] },   // Chuck Berry – You Never Can Tell
+          { youtube: 'https://youtu.be/6Ejga4kJUts', start: '0:30', end: '0:45', alt: ['https://youtu.be/_TsLpeAlCyI'] },   // The Cranberries – Zombie
+          { youtube: 'https://youtu.be/HtUH9z_Oey8', start: '0:30', end: '0:45', alt: ['https://youtu.be/44GB53rnI3c'] },   // The Beatles – Strawberry Fields Forever
+        ] },
+        { label: 'Grupp 4', clips: [   // 27-klubben
+          { youtube: 'https://youtu.be/WGoDaYjdfSg', start: '0:30', end: '0:45', alt: ['https://youtu.be/cbG7HEEPE1o'] },   // Jimi Hendrix – Purple Haze
+          { youtube: 'https://youtu.be/pkcJEvMcnEg', start: '0:30', end: '0:45', alt: ['https://youtu.be/ZpiEunhVs9o'] },   // Nirvana – Lithium
+          { youtube: 'https://youtu.be/TJAfLE39ZZ8', start: '0:30', end: '0:45', alt: ['https://youtu.be/0WuqXvfLNj0'] },   // Amy Winehouse – Back to Black
+          { youtube: 'https://youtu.be/SCngPse1iiI', start: '0:30', end: '0:45', alt: ['https://youtu.be/ms1oXOtvfNY'] },   // Janis Joplin – Piece of My Heart
+        ] },
+        { label: 'Grupp 5', clips: [   // Rovfåglar
+          { youtube: 'https://youtu.be/o2qhXF3qs9I', start: '0:30', end: '0:45' },   // Kite – Ways to Dance
+          { youtube: 'https://youtu.be/dLl4PZtxia8', start: '0:30', end: '0:45' },   // Eagles – Hotel California
+          { youtube: 'https://youtu.be/i6d3yVq1Xtw', start: '0:30', end: '0:45', alt: ['https://youtu.be/1PKzDvqxAiE'] },   // Simon & Garfunkel – El Condor Pasa
+          { youtube: 'https://youtu.be/cq5DKVwwFqY', start: '0:30', end: '0:45', alt: ['https://youtu.be/d1uHwZ62tpM'] },   // Amanda Bergman – Falcons
+          { youtube: 'https://youtu.be/d0x1Wzrk_lA', start: '0:30', end: '0:45' },   // Axel Ruby – Örnen har landat
+        ] }
+      ],
+      parts: [
+        { q: 'Grupp 1', a: 'Röd (99 röda ballonger, Kapten Röd, Red Hot Chili Peppers, Lady in Red)' },
+        { q: 'Grupp 2', a: 'Säldjur (valross, Seal, Sealed)' },
+        { q: 'Grupp 3', a: 'Bär (Berry, Cranberries, Strawberry)' },
+        { q: 'Grupp 4', a: '27-klubben – artisterna dog när de var 27 år' },
+        { q: 'Grupp 5', a: 'Rovfåglar (glada, örn, kondor, falk, örn)' }
+      ],
+      time: 420
     }
   ]
 

@@ -575,8 +575,14 @@
   document.body.appendChild(quitBtn);
 
   // ---------- YouTube-klipp: spelas i en dold spelare på TV:n ----------
+  // Låtgrupper (groups): varje grupp är ett eget medley med egen knapp
+  function groupsOf(q) {
+    if (!Array.isArray(q.groups)) return [];
+    let k = 0;
+    return q.groups.map((g, gi) => { const from = k; k += (g.clips || []).length; return { label: g.label || 'Grupp ' + (gi + 1), from, to: k - 1 }; });
+  }
   function clipsOf(q) {
-    const c = q.clips || (q.clip ? [q.clip] : []);
+    const c = q.groups ? q.groups.flatMap(g => g.clips || []) : q.clips || (q.clip ? [q.clip] : []);
     const norm = (x, base) => {
       if (typeof x === 'string') x = { youtube: x };
       const url = String(x.youtube || x.url || ''), m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
@@ -603,6 +609,9 @@
   function clipBtns(q) {
     const c = clipsOf(q);
     if (!c.length) return '';
+    if (q.groups) return `<div class="clips groups">${groupsOf(q).map((g, gi) =>
+      `<button class="clipbtn seqbtn grp" data-clip="g${gi}" data-label="${esc(g.label)}"></button>`).join('')}</div>
+      <p class="cliperr" id="cliperr"></p>`;
     const seq = q.sequence ? `<button class="clipbtn seqbtn" data-clip="seq" data-label="${esc(q.sequence.label || 'Spela medleyt')}"></button>` : '';
     return `<div class="clips ${q.sequence ? 'hasseq' : ''}">${seq}${c.map((x, i) => `<button class="clipbtn ${q.sequence ? 'small' : ''}" data-clip="${i}"
       data-label="${esc(q.sequence ? String(i + 1) : x.label || (c.length > 1 ? 'Låt ' + (i + 1) : 'Spela klippet'))}"></button>`).join('')}</div>
@@ -728,14 +737,14 @@
     clearInterval(ytTimer); ytTimer = setInterval(ytWatch, 100);
     ytButtons();
   }
+  const seqEnd = cur => cur.last != null ? cur.last + 1 : clipsOf(QS[cur.qi]).length;
   function seqOpts(q) {
-    const s = q.sequence || {};
+    const s = q.sequence || q.groupOptions || {};
     return { xf: s.crossfade != null ? s.crossfade : 0.6, gap: s.gap != null ? s.gap : 0 };
   }
   function preloadNext() {
     const cur = ytCur; if (!cur || !cur.seq) return;
-    const n = clipsOf(QS[cur.qi]).length;
-    if (cur.i + 1 < n) deckLoad(1 - cur.deck, { qi: cur.qi, i: cur.i + 1, seq: true }, 'preload');
+    if (cur.i + 1 < seqEnd(cur)) deckLoad(1 - cur.deck, { qi: cur.qi, i: cur.i + 1, seq: true }, 'preload');
   }
   // Körs var 100 ms medan något spelas: sluttid, övertoning till nästa låt, knapptexter
   function ytWatch() {
@@ -746,7 +755,7 @@
     const c = srcOf(job); let t;
     try { t = d.pl.getCurrentTime(); } catch (e) { return; }
     if (cur.seq && !cur.switching) {
-      const q = QS[cur.qi], { xf, gap } = seqOpts(q), n = clipsOf(q).length, has = cur.i + 1 < n;
+      const q = QS[cur.qi], { xf, gap } = seqOpts(q), has = cur.i + 1 < seqEnd(cur);
       if (has && c.end != null && t >= c.end - (gap > 0 ? 0 : xf)) { switchToNext(xf, gap); return ytButtons(); }
     }
     if (c.end != null && t >= c.end + 0.2 && !cur.switching) clipEnded();
@@ -775,8 +784,7 @@
     const cur = ytCur;
     if (!cur) return;
     if (cur.seq) {   // ett felande klipp mitt i medleyt: hoppa vidare
-      const n = clipsOf(QS[cur.qi]).length;
-      if (cur.i + 1 < n && !cur.switching) return switchToNext(0.05, 0);
+      if (cur.i + 1 < seqEnd(cur) && !cur.switching) return switchToNext(0.05, 0);
     }
     ytStop(true);
   }
@@ -789,6 +797,12 @@
   }
   let ytToken = 0;
   function ytToggle(i) {
+    if (typeof i === 'string' && i[0] === 'g') {   // en låtgrupp
+      const gi = +i.slice(1), g = groupsOf(QS[S.qi])[gi];
+      if (ytCur && ytCur.qi === S.qi && ytCur.seq && ytCur.g === gi) return ytStop();
+      ytStop(); ytCur = { qi: S.qi, i: g.from, last: g.to, g: gi, seq: true, token: ++ytToken };
+      return ytPlay({ ...ytCur });
+    }
     if (i === 'seq') {
       if (ytCur && ytCur.qi === S.qi && ytCur.seq) return ytStop();
       ytStop(); ytCur = { qi: S.qi, i: 0, seq: true, token: ++ytToken };
@@ -813,12 +827,14 @@
       try { now = d.pl.getCurrentTime(); const x = srcOf(d.job); if (x.end != null) remain = Math.max(0, x.end - now); } catch (e) { }
     }
     document.querySelectorAll('[data-clip]').forEach(b => {
-      if (b.dataset.clip === 'seq') {
-        const on = cur && cur.seq;
+      if (b.dataset.clip === 'seq' || b.dataset.clip[0] === 'g') {
+        const gi = b.dataset.clip[0] === 'g' ? +b.dataset.clip.slice(1) : null;
+        const on = cur && cur.seq && (gi === null ? cur.g == null : cur.g === gi);
         b.classList.toggle('playing', !!on);
         let t = '▶ ' + b.dataset.label;
         if (on) {
-          const part = 'låt ' + (cur.i + 1) + ' av ' + c.length;
+          const g = gi === null ? { from: 0, to: c.length - 1 } : groupsOf(QS[S.qi])[gi];
+          const part = (gi === null ? '' : b.dataset.label + ' · ') + 'låt ' + (cur.i - g.from + 1) + ' av ' + (g.to - g.from + 1);
           t = '⏹ ' + part + (loading ? ' · laddar…' : remain != null ? ' · ' + fmtSecs(remain) + ' kvar' : '');
         }
         b.textContent = t; return;
@@ -887,7 +903,7 @@
     const ka = $('#kickall'); if (ka) ka.onclick = kickAll;
     document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => toggleText(el.dataset.toggle));
     document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
-    document.querySelectorAll('[data-clip]').forEach(el => el.onclick = () => { el.blur(); ytToggle(el.dataset.clip === 'seq' ? 'seq' : +el.dataset.clip); });
+    document.querySelectorAll('[data-clip]').forEach(el => el.onclick = () => { el.blur(); const v = el.dataset.clip; ytToggle(v === 'seq' || v[0] === 'g' ? v : +v); });
     ytButtons();
     document.querySelectorAll('[data-mark]').forEach(el => el.onclick = () => { const [pid, i, v] = el.dataset.mark.split('|'); markBoard(pid, +i, v[0] === 'n' ? +v.slice(1) : v === '1'); });
     document.querySelectorAll('[data-markall]').forEach(el => el.onclick = () => { const [pid, v] = el.dataset.markall.split('|'); markBoard(pid, -1, v === '1'); });

@@ -461,3 +461,7 @@ path.mline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawline .9s 
 .brow.wide { grid-column: 1 / -1; }
 .bbtns.cnt button { min-width: 2.1em; }
 .bbtns.cnt .bok.on { background: #2fbf71; border-color: #2fbf71; color: #fff; }
+
+/* Låtgrupper: en medley-knapp per grupp */
+.clips.groups { gap: .6em; }
+.clips.groups .clipbtn { font-size: 1.25em; padding: .5em 1.1em; }
