@@ -275,14 +275,18 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 /* Flerval med bilder (images) */
 .iopts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1em; flex: 1; min-height: 0; }
 .iopts.n3, .iopts.n5, .iopts.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.iopt { position: relative; border-radius: 18px; overflow: hidden; background: rgba(0,0,0,.3); border: 6px solid var(--c); min-height: 0; display: flex; align-items: center; justify-content: center; transition: opacity .4s, transform .4s; }
-.iopt img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.iopt { position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; transition: opacity .4s, transform .4s; }
+.ibox { position: relative; border: 5px solid var(--c); border-radius: 14px; overflow: hidden; line-height: 0; max-width: 100%; max-height: 100%; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.ibox img { display: block; max-width: 100%; max-height: 100%; }
+.ibox .ilabel, .ibox .iwho { line-height: 1.25; }
+.iopts { justify-content: center; }
 .ilabel { position: absolute; left: 0; top: 0; background: var(--c); color: #fff; font-weight: 900; font-size: 1.6em; padding: .15em .6em .2em .4em; border-bottom-right-radius: 14px; }
 .ilabel .shape { font-size: .7em; margin-right: .3em; opacity: .9; }
 .iwho { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(11,16,38,.85); color: #fff; padding: .3em .7em; font-size: .8em; }
 .iwho b { font-size: 1.3em; margin-right: .3em; }
 .reveal .iopt.wrong { opacity: .3; }
-.reveal .iopt.right { transform: scale(1.03); outline: 5px solid #fff; z-index: 1; }
+.reveal .iopt.right { transform: scale(1.03); z-index: 1; }
+.reveal .iopt.right .ibox { outline: 5px solid #fff; }
 .pchoice.letter { font-size: 2.2em; justify-content: center; }
 
 /* Bildfrågor utan alternativ: bilden får ta platsen, den stora instruktionen blir liten */
@@ -425,7 +429,7 @@ path.mline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawline .9s 
 .qwrap.hasiopts .qtext { font-size: 1.9em; margin: .1em 0 .2em; }
 .qwrap.hasiopts .qtext.small { font-size: 1.5em; }
 .qwrap.hasiopts .iopts { gap: .7em; }
-.qwrap.hasiopts .iopt { border-width: 5px; }
+.qwrap.hasiopts .ibox { border-width: 5px; }
 .qwrap.hasiopts .ilabel { font-size: .9em; }
 .qwrap.hasiopts > .hint, .qwrap.hasiopts > .hint.big { display: none; }
 .qwrap.hasiopts #answered { margin-top: .3em; padding-top: 0; }
@@ -465,3 +469,13 @@ path.mline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawline .9s 
 /* Låtgrupper: en medley-knapp per grupp */
 .clips.groups { gap: .6em; }
 .clips.groups .clipbtn { font-size: 1.25em; padding: .5em 1.1em; }
+
+/* Rätt plats på kartan: nål + pulserande ring */
+.tpin { filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+.tpin .sdrop { display: block; animation: stardrop .9s cubic-bezier(.2,1.4,.4,1) both; transform-origin: 50% 100%; line-height: 0; }
+.tring span { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #ffd23f; background: rgba(255,210,63,.25); animation: tring 1.6s ease-out infinite; }
+@keyframes tring { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+/* Facit för talföljder */
+.bparts.rseq { font-size: 2.6em; margin: .1em 0 .4em; }
+.bparts.rseq .ans { color: var(--good); background: rgba(70,220,140,.15); border-radius: 10px; padding: 0 .25em; }
+.bparts.rseq .sexp { display: block; font-size: .42em; font-weight: 400; color: var(--muted); letter-spacing: 0; line-height: 1.2; margin-bottom: .3em; }

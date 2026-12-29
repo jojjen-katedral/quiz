@@ -158,6 +158,7 @@ window.QUIZ = {
       type: 'number', text: 'Vilket tal kommer härnäst i varje följd?',
       labels: ['1, 1, 2, 3, 5, 8, 13, ?', '2, 3, 5, 7, 11, 13, ?', '2, 6, 12, 20, 30, ?'],
       answer: [21, 17, 42], start: ['', '', ''],
+      explain: ['Fibonacci – summan av de två föregående talen', 'Primtal', 'Skillnaden ökar med 2 (4, 6, 8, 10, 12) – n·(n+1)'],
       time: 60   // alla tre visas och rättas samtidigt; varje följd rätt eller fel (333 p styck)
     },
     // ===== 3. Det nya kattdjuret från Bolivia =====

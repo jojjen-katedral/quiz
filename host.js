@@ -94,8 +94,8 @@
   function imgOpts(q, extra) {
     return `<div class="iopts n${q.images.length}">${q.images.map((src, i) => {
       const e = extra ? extra(i) : { cls: '', html: '' };
-      return `<div class="iopt ${e.cls}" style="--c:${OPT_COLORS[i % 4]}"><img src="${esc(imgSrc(src))}" alt="">
-        <span class="ilabel"><span class="shape">${e.mark || OPT_SHAPES[i % 4]}</span>${LETTERS[i]}${q.options[i] !== LETTERS[i] ? ' · ' + esc(q.options[i]) : ''}</span>${e.html}</div>`;
+      return `<div class="iopt ${e.cls}" style="--c:${OPT_COLORS[i % 4]}"><div class="ibox"><img src="${esc(imgSrc(src))}" alt="">
+        <span class="ilabel"><span class="shape">${e.mark || OPT_SHAPES[i % 4]}</span>${LETTERS[i]}${q.options[i] !== LETTERS[i] ? ' · ' + esc(q.options[i]) : ''}</span>${e.html}</div></div>`;
     }).join('')}</div>`;
   }
   const app = $('#app');
@@ -121,6 +121,18 @@
         if (area > bestArea * 1.0001) { bestArea = area; best = c; }
       }
       g.style.gridTemplateColumns = `repeat(${best}, minmax(0, 1fr))`;
+      void g.offsetWidth;
+      // Varje bild (med ram) får exakt sin egen form – ramen följer bildens kant
+      imgs.forEach((img, i) => {
+        const cell = img.closest('.iopt'), box = img.parentElement;
+        const bw = box.offsetWidth - box.clientWidth || 10;
+        const cw = cell.clientWidth - bw, ch = cell.clientHeight - bw;
+        if (cw <= 0 || ch <= 0) return;
+        const w = Math.min(cw, ch * ar[i]);
+        img.style.width = Math.floor(w) + 'px'; img.style.height = Math.floor(w / ar[i]) + 'px';
+      });
+      // Kolumnerna krymper till bildernas bredd så att bilderna hamnar nära varandra
+      g.style.gridTemplateColumns = `repeat(${best}, max-content)`;
     };
     layout();
     imgs.forEach(i => { if (!i.complete) i.addEventListener('load', layout, { once: true }); });
@@ -1070,14 +1082,26 @@
     return `<div class="qwrap reveal ${q.images ? 'hasiopts' : ''}">${head(q)}
       <h2 class="qtext small">${esc(q.text)}</h2>
       ${clipBtns(q)}
-      ${q.type === 'map' ? (S.step ? `<div class="answer pop">⭐ ${esc(q.target.name)}</div>` : `<div class="answer muted">📍 ${Object.keys(A).length} nålar – var ligger rätt plats?</div>`) : ''}
-      ${q.type === 'date' || q.type === 'number' ? `<div class="answer">Rätt svar: <b>${esc(answerText(q))}</b></div>` : ''}
+      ${q.type === 'map' ? (S.step ? `<div class="answer pop">📍 Rätt plats: ${esc(q.target.name)}</div>` : `<div class="answer muted">📍 ${Object.keys(A).length} nålar – var ligger rätt plats?</div>`) : ''}
+      ${q.type === 'date' || (q.type === 'number' && !seqReveal(q)) ? `<div class="answer">Rätt svar: <b>${esc(answerText(q))}</b></div>` : ''}
+      ${seqReveal(q)}
       ${q.type === 'order' ? `<div class="answer">Rätt ordning:</div>` : ''}
       ${q.type === 'words' ? `<div class="answer">Längsta möjliga: <b>${esc(answerText(q))}</b> · ${wordSet(q).size} ord i ordlistan</div>` : ''}
       ${body}
-      <div class="ctrl"><button class="btn" id="go">${twoStep(q) && !S.step ? (q.type === 'map' ? 'Visa rätt plats ⭐' : 'Visa facit ✔') : PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : 'Visa ställning'}</button></div></div>`;
+      <div class="ctrl"><button class="btn" id="go">${twoStep(q) && !S.step ? (q.type === 'map' ? 'Visa rätt plats 📍' : 'Visa facit ✔') : PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : 'Visa ställning'}</button></div></div>`;
   }
 
+  // Talföljder: hela följden med rätt tal insatt (och ev. förklaring) så att logiken syns
+  function seqReveal(q) {
+    if (q.type !== 'number' || !Array.isArray(q.labels) || !Array.isArray(q.answer)) return '';
+    if (!q.labels.every(l => /^[\d\s,.;:–?-]+$/.test(l))) return '';
+    return `<ol class="bparts seq rseq pop">${q.labels.map((l, i) => {
+      const a = `<span class="ans">${esc(fmtNum(q.answer[i]))}</span>`;
+      const txt = /\?/.test(l) ? esc(l).replace(/,\s*/g, ', ').replace('?', a) : esc(l).replace(/,\s*/g, ', ') + ', ' + a;
+      const ex = q.explain && q.explain[i] ? `<span class="sexp">${esc(q.explain[i])}</span>` : '';
+      return `<li>${txt}${ex}</li>`;
+    }).join('')}</ol>`;
+  }
   function shown(q) { const ids = closest(S.qi), n = topN(q); return n ? ids.slice(0, n) : ids; }
   function summary(q) {
     const A = S.answers[S.qi] || {}, all = Object.keys(A).length, n = topN(q);
@@ -1118,6 +1142,7 @@
     if (sm.marker !== false) L.circleMarker(ll, { radius: 14, color: '#fff', weight: 4, fillColor: '#f5c84c', fillOpacity: 1 }).addTo(map);
   }
   let mapToken = 0;
+  const TPIN = '<span class="sdrop"><svg viewBox="0 0 44 58" width="44" height="58"><path d="M22 57C22 57 3 33 3 21a19 19 0 0 1 38 0c0 12-19 36-19 36z" fill="#ffd23f" stroke="#1a1030" stroke-width="3"/><circle cx="22" cy="21" r="8" fill="#1a1030"/></svg></span>';
   function drawMap(q) {
     if (typeof L === 'undefined') return;
     const tok = ++mapToken, later = (ms, f) => setTimeout(() => { if (tok === mapToken && map) f(); }, ms);
@@ -1151,7 +1176,9 @@
       else map.flyTo(t, 6, { duration: 1.1 });
     });
     later(1450, () => {
-      L.marker(t, { icon: L.divIcon({ className: 'star', html: '<span class="sdrop">⭐</span>', iconSize: [48, 48], iconAnchor: [24, 24] }), zIndexOffset: 1000 }).addTo(map);
+      // Rätt plats: en nål vars spets står exakt på platsen, plus en pulserande ring runt punkten
+      L.marker(t, { interactive: false, icon: L.divIcon({ className: 'tring', html: '<span></span>', iconSize: [0, 0] }), zIndexOffset: 900 }).addTo(map);
+      L.marker(t, { icon: L.divIcon({ className: 'tpin', html: TPIN, iconSize: [44, 58], iconAnchor: [22, 58] }), zIndexOffset: 1000 }).addTo(map);
       Music.sfx('target');
     });
     ids.slice().reverse().forEach((pid, i) => later(1900 + i * 140, () => {
