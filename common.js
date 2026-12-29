@@ -231,4 +231,5 @@ function boardParts(q) {
   if (Array.isArray(q.parts) && q.parts.length) return q.parts.map(p => typeof p === 'string' ? { q: p, a: '' } : p);
   return [{ q: '', a: q.answer || '' }];
 }
-function boardEach(q) { return q.pointsEach > 0 ? q.pointsEach : (boardParts(q).length > 1 ? 500 : 1000); }
+// En whiteboardfråga är värd 1000 p (eller points), lika delat på delfrågorna
+function boardEach(q) { return q.pointsEach > 0 ? q.pointsEach : Math.round((q.points || 1000) / boardParts(q).length); }

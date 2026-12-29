@@ -1,10 +1,19 @@
 // =============================================================
 //  FRÅGOR – redigera den här filen för att göra ett eget quiz
 // =============================================================
+//  POÄNG (anpassas automatiskt efter hur många som tävlar)
+//    Relativt – kartnål, datum, "gissa siffran" (ett tal), ordjakt:
+//      800 p fördelas efter placering: bäst 800, sist 0, övriga jämnt däremellan
+//      (3 deltagare: 800 / 400 / 0). Lika svar delar placering.
+//      + upp till 200 p för närhet (kartnål: inom maxKm, datum: inom maxDiff, ordjakt: andel av bästa).
+//    Flerval: rätt svar ger 1000 p de första 5 sekunderna, sedan sjunkande till 500 p vid tidens slut.
+//    Rätt/fel – whiteboard och talföljder (flera tal): 1000 p per fråga, lika delat på delfrågorna.
+//    weight: 2 på en relativ fråga dubblar dess poäng. Ändra reglerna med scoring nedan.
+//
 //  Sju frågetyper:
 //
 //  { type: 'choice', text, options: [...], answer: <index, 0 = första>, time }
-//      Flerval. Rätt svar ger 500–1000 p beroende på hur snabbt man svarar.
+//      Flerval. Rätt svar ger 1000 p de första 5 s, sedan ner till 500 p.
 //
 //  { type: 'text', text, answer: 'Rätt svar', accept: ['andra', 'godkända'], time }
 //      Fritext. Små stavfel godkänns automatiskt. På TV:n kan du klicka på
@@ -46,10 +55,9 @@
 //      kan du godkänna på TV:n vid svaret. Claude kan ta fram ordlistan åt dig.
 //      Poäng: 100 p för ett ord med minLength bokstäver (standard 3), +100 per extra bokstav,
 //      dubbelt om bara en spelare hittade ordet (unique: false stänger av),
-//      +500 om alla bokstäver används (fullBonus). Det blir ordpoäng: den som har flest
-//      får maxPoints (standard 1500) och övriga i proportion, så en ordjakt väger som 1–2 frågor.
+//      +500 om alla bokstäver används (fullBonus). Ordpoängen avgör placeringen (se POÄNG).
 //      scramble: true blandar bokstäverna i stället för att visa ordet. Ge gott om tid (60–120 s).
-//      mode: 'longest' = bara varje spelares längsta ord räknas; längst får maxPoints, övriga i proportion.
+//      mode: 'longest' = bara varje spelares längsta ord räknas; längst vinner.
 //
 //  Kartnål kan också ha  mapStyle  (kartan på mobilen) och  revealStyle  (kartan på TV:n vid svaret):
 //      'borders'   ljusgrå karta med landsgränser, inga namn
@@ -72,8 +80,8 @@
 //  { type: 'board', text, parts: [{ q: 'fråga', a: 'svar' }, …], time }
 //      Whiteboard: gästerna skriver på egna whiteboards, mobilen visar bara frågorna.
 //      Vid svaret visas alla namn på TV:n med ✓ och ✗ – värden rättar för hand.
-//      Flera delfrågor visas och rättas samtidigt. Poäng: 500 per rätt del (1000 om bara en),
-//      ändra med pointsEach. En enda fråga: { type: 'board', text: '…', answer: '…' }.
+//      Flera delfrågor visas och rättas samtidigt. Poäng: 1000 per fråga, lika delat på delarna
+//      (3 delar = 333 p per rätt del). Ändra med pointsEach eller points. En enda fråga: { type: 'board', text: '…', answer: '…' }.
 //
 //  Alla typer kan ha  showMap: { lat, lng, zoom, center, style }  – en karta (utan namn) med en nål
 //      visas på TV:n under frågan, t.ex. som följdfråga till en kartfråga. center/style är valfria.
@@ -96,6 +104,8 @@
 // =============================================================
 
 window.QUIZ = {
+  // Poängregler – se POÄNG ovan. Ta bort raden för standardvärdena.
+  scoring: { rankPoints: 800, closePoints: 200, choiceGrace: 5, choiceMin: 500 },
   title: 'Nyårsquiz 2026',
   // Inga lag i appen: varje ansluten mobil är en deltagare – en person, eller ett lag
   // som delar skärm och whiteboard.
@@ -146,7 +156,7 @@ window.QUIZ = {
       type: 'number', text: 'Vilket tal kommer härnäst i varje följd?',
       labels: ['1, 1, 2, 3, 5, 8, 13, ?', '2, 3, 5, 7, 11, 13, ?', '2, 6, 12, 20, 30, ?'],
       answer: [21, 17, 42], start: ['', '', ''],
-      maxDiff: 1, time: 60   // alla tre visas och rättas samtidigt; bara exakt rätt ger poäng
+      time: 60   // alla tre visas och rättas samtidigt; varje följd rätt eller fel (333 p styck)
     },
     // ===== 3. Det nya kattdjuret från Bolivia =====
     {
@@ -174,16 +184,18 @@ window.QUIZ = {
       answer: 1, time: 20   // Mbappé, 22 mål efter VM 2026
     },
     {
-      type: 'board', text: 'VM-låtarna',
+      type: 'board', text: 'VM-låtarna – lyssna och skriv på whiteboarden',
       clips: [
-        { youtube: 'https://youtu.be/fcnDmrtj6Sk', start: '0:50', end: '1:42', label: 'Dai Dai' },
-        { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, label: 'DNA' }   // hela låten – klicka igen för att stoppa
+        // knapparna får inte avslöja titlarna
+        { youtube: 'https://youtu.be/fcnDmrtj6Sk', start: '0:50', end: '1:42', label: 'Låt 1' },              // Dai Dai
+        { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, label: 'Låt 2 – VM-hymnen' }   // DNA, hela låten – klicka igen för att stoppa
       ],
       parts: [
-        { q: 'Vem sjöng ”Dai Dai” tillsammans med Shakira?', a: 'Burna Boy' },
-        { q: 'Nämn en av artisterna på VM:s officiella hymn ”DNA”', a: 'Bocelli, Guetta, Megan Thee Stallion eller EJAE' }
+        { q: 'Låt 1: Vilka två artister gjorde låten?', a: 'Shakira och Burna Boy' },
+        { q: 'Låt 1: Vad heter låten?', a: 'Dai Dai' },
+        { q: 'Låt 2: Vilka fyra artister gjorde VM-hymnen?', a: 'Andrea Bocelli, David Guetta, Megan Thee Stallion och EJAE (låten heter DNA)' }
       ],
-      time: 45
+      time: 120
     },
     // ===== 5. Eurovision i Wien =====
     {
@@ -252,7 +264,7 @@ window.QUIZ = {
       letters: 'HORMUZSUNDET',
       banned: ['sund', 'sundet'],   // avvisas med besked på mobilen
       mode: 'longest',       // bara längsta ordet räknas
-      minLength: 3, maxPoints: 1000, time: 60,
+      minLength: 3, time: 60,
       // godkända ord (svensk rättstavningsordlista, granskad), vanligast först – längst: husmodern, husnumret
       words: [
         'det', 'som', 'med', 'den', 'men', 'hur', 'mer', 'hon', 'under', 'mot', 'ser', 'dem', 'sen', 'dom', 'ner',

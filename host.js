@@ -99,6 +99,8 @@
     }).join('')}</div>`;
   }
   const app = $('#app');
+  // Poängregler (kan ändras med scoring: {…} i questions.js)
+  const SC = Object.assign({ max: 1000, rankPoints: 800, closePoints: 200, choiceGrace: 5, choiceMin: 500 }, Q.scoring || {});
   // Versionsstämpel (från ?v= i host.html) – syns i lobbyn och granskningsläget
   const BUILD = (() => { const m = (document.currentScript && document.currentScript.src || '').match(/[?&]v=(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/); return m ? `${+m[3]}/${+m[2]} ${m[4]}:${m[5]}` : 'okänd'; })();
   // Bildalternativ: välj antal kolumner så att bilderna blir så stora som möjligt på skärmen
@@ -294,28 +296,32 @@
     for (const pid in A) {
       const a = A[pid];
       if (q.type === 'choice') {
+        // Flerval: full poäng under betänketiden, sedan linjärt ner till minimum vid tidens slut
+        const grace = SC.choiceGrace * 1000, T = q.time * 1000;
+        const f = a.ms <= grace ? 1 : Math.max(0, 1 - (a.ms - grace) / Math.max(1, T - grace));
         a.correct = a.value === q.answer;
-        a.points = a.correct ? Math.round(500 + 500 * Math.max(0, 1 - a.ms / (q.time * 1000))) : 0;
+        a.points = a.correct ? Math.round(SC.choiceMin + (SC.max - SC.choiceMin) * f) : 0;
       } else if (q.type === 'text') {
         a.correct = a.override !== undefined ? a.override : textMatch(a.value, q);
         a.points = a.correct ? 1000 : 0;
       } else if (q.type === 'map') {
         a.km = haversine(a.value, q.target);
-        a.points = Math.round(1000 * Math.max(0, 1 - a.km / (q.maxKm || 1000)));
-        a.correct = a.points > 0;
+        a.err = a.km; a.close = Math.max(0, 1 - a.km / (q.maxKm || 1000));
       } else if (q.type === 'date') {
         a.diff = Math.abs(dateUnits(q, a.value) - dateUnits(q, q.answer));
-        a.points = Math.round(1000 * Math.max(0, 1 - a.diff / dateMaxDiff(q)));
-        a.correct = a.points > 0;
+        a.err = a.diff; a.close = Math.max(0, 1 - a.diff / dateMaxDiff(q));
       } else if (q.type === 'number') {
         const ans = numAnswers(q), val = Array.isArray(a.value) ? a.value : [a.value];
-        const parts = ans.map((x, i) => Math.max(0, 1 - Math.abs(val[i] - x) / numLimit(q, i)));
         a.diff = ans.reduce((d, x, i) => d + Math.abs(val[i] - x), 0);
-        a.points = Math.round(1000 * parts.reduce((x, y) => x + y, 0) / ans.length);
-        a.correct = a.points > 0;
+        if (ans.length > 1) {   // flera tal (t.ex. talföljder): varje del rätt eller fel
+          const tol = q.tolerance || 0;
+          a.right = ans.filter((x, i) => Math.abs(val[i] - x) <= tol).length;
+          a.points = Math.round(SC.max * a.right / ans.length);
+          a.correct = a.right > 0;
+        } else { a.err = a.diff; a.close = Math.max(0, 1 - a.diff / numLimit(q, 0)); }
       } else if (q.type === 'board') {
         a.right = a.marks.filter(m => m === true).length;
-        a.points = a.right * boardEach(q);
+        a.points = q.pointsEach > 0 ? a.right * q.pointsEach : Math.round((q.points || 1000) * a.right / boardParts(q).length);
         a.correct = a.right > 0;
       } else if (q.type === 'words') {
         const nLetters = wordLetters(q).length, multi = Object.keys(A).length > 1;
@@ -336,16 +342,36 @@
         a.correct = a.points > 0;
       }
     }
-    // Ordjakt: bästa spelaren får maxPoints, övriga i proportion till sina ordpoäng
     if (q.type === 'words') {
       const best = Math.max(0, ...Object.values(A).map(a => a.raw || 0));
-      for (const pid in A) {
-        A[pid].points = best ? Math.round((q.maxPoints || 1500) * A[pid].raw / best) : 0;
-        A[pid].correct = A[pid].points > 0;
-      }
+      for (const pid in A) { const a = A[pid]; a.err = -(a.raw || 0); a.close = best ? (a.raw || 0) / best : 0; if (!a.raw) a.err = Infinity; }
     }
+    if (isRelative(q)) relativePoints(qi);
     // Placering för "närmast vinner"-typer
     if (CLOSEST_TYPES.includes(q.type)) closest(qi).forEach((pid, i) => { A[pid].rank = i + 1; });
+  }
+  // Relativ poäng: placering (rankPoints fördelas jämnt från bäst till sist, efter hur många
+  // som tävlar) + närhet (closePoints × hur nära rätt svaret var). Lika svar delar placering.
+  function isRelative(q) {
+    return q.type === 'map' || q.type === 'date' || q.type === 'words' || (q.type === 'number' && numAnswers(q).length === 1);
+  }
+  function relativePoints(qi) {
+    const q = QS[qi], A = S.answers[qi] || {}, w = q.weight || 1;
+    const ids = Object.keys(A).filter(pid => A[pid].err !== Infinity && A[pid].err != null).sort((x, y) => A[x].err - A[y].err);
+    const N = Math.max(Object.keys(S.players).length, Object.keys(A).length, 1);
+    for (const pid in A) { A[pid].points = 0; A[pid].correct = false; }
+    let i = 0;
+    while (i < ids.length) {
+      let j = i; while (j + 1 < ids.length && A[ids[j + 1]].err === A[ids[i]].err) j++;
+      const r = (i + j) / 2;   // delad placering = medel av platserna
+      const rankPts = N > 1 ? SC.rankPoints * (N - 1 - r) / (N - 1) : SC.rankPoints;
+      for (let k = i; k <= j; k++) {
+        const a = A[ids[k]];
+        a.points = Math.round(w * (rankPts + SC.closePoints * Math.max(0, Math.min(1, a.close || 0))));
+        a.correct = a.points > 0;
+      }
+      i = j + 1;
+    }
   }
   // Hur många spelare som hittade ordet w
   function wordCount(qi, w) {
@@ -1251,5 +1277,5 @@
   render(true);
   if (!PREVIEW) startPeer();
   loadLocalImgs();
-  window.__quizHost = { get S() { return S; }, next, prev, jump };   // för felsökning i konsolen
+  window.__quizHost = { get S() { return S; }, next, prev, jump, grade };   // för felsökning i konsolen
 })();

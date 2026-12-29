@@ -38,18 +38,17 @@ den första raden i menyn är `lat, lng`.
 
 ## Poäng
 
-| Typ      | Poäng |
-|----------|-------|
-| Flerval  | 500–1000 vid rätt svar (snabbare svar ger mer) |
-| Fritext  | 1000 vid rätt svar (små stavfel godkänns) |
-| Kartnål  | 1000 vid träff, sedan linjärt ner till 0 vid `maxKm` |
-| Datum    | 1000 vid exakt rätt datum/månad/år, linjärt ner till 0 vid `maxDiff` |
-| Gissa siffran | 1000 vid exakt rätt, linjärt ner till 0 vid `maxDiff` (tal eller procent). Flera siffror, t.ex. ett resultat 5–1, ger medel av fälten |
-| Rätt ordning | 1000 × andelen alternativ som hamnat på rätt plats |
-| Ordjakt  | Ordpoäng per ord (100 för kortaste, +100 per extra bokstav, dubbelt för ord bara du hittade). Flest ordpoäng ger `maxPoints` (1500), övriga i proportion |
+Poängen anpassas efter hur många som tävlar. Varje fråga kan skilja högst ~1000 p mellan bästa och sämsta deltagare, så alla frågetyper väger lika.
 
-Med `showTop: 3` visar TV:n bara de tre bästa vid kartnål, datum, siffror, ordning och ordjakt.
-Alla ser ändå sin egen placering på mobilen.
+| Typ | Poäng |
+|---|---|
+| Kartnål, datum, gissa siffran (ett tal), ordjakt | **Relativt:** 800 p efter placering (bäst 800, sist 0, övriga jämnt emellan – med 3 deltagare 800/400/0) + upp till 200 p för närhet. Lika svar delar placering. Inget svar = 0 |
+| Flerval | 1000 p för rätt svar de första 5 sekunderna, sedan sjunkande till 500 p vid tidens slut. Fel = 0 |
+| Whiteboard | Rätt/fel som värden rättar: 1000 p per fråga, lika delat på delfrågorna (t.ex. 5 låtar = 200 p per rätt) |
+| Talföljder (flera tal) | Rätt/fel per följd: 1000 p delat på antalet följder |
+| Fritext | 1000 vid rätt svar (små stavfel godkänns) |
+
+Reglerna kan ändras med `scoring: { rankPoints, closePoints, choiceGrace, choiceMin }` i `questions.js`, och en enskild relativ fråga kan få `weight: 2`.
 
 Poängen räknas per deltagare (mobil). Vill ni tävla i lag delar laget en mobil.
 
