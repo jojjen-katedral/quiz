@@ -320,8 +320,10 @@
           a.correct = a.right > 0;
         } else { a.err = a.diff; a.close = Math.max(0, 1 - a.diff / numLimit(q, 0)); }
       } else if (q.type === 'board') {
-        a.right = a.marks.filter(m => m === true).length;
-        a.points = q.pointsEach > 0 ? a.right * q.pointsEach : Math.round((q.points || 1000) * a.right / boardParts(q).length);
+        const ps = boardParts(q);
+        a.right = ps.reduce((sum, p, i) => sum + markValue(p, a.marks[i]), 0);
+        a.items = boardItems(q);
+        a.points = q.pointsEach > 0 ? a.right * q.pointsEach : Math.round((q.points || 1000) * a.right / a.items);
         a.correct = a.right > 0;
       } else if (q.type === 'words') {
         const nLetters = wordLetters(q).length, multi = Object.keys(A).length > 1;
@@ -437,7 +439,7 @@
         points: a ? a.points : 0, correct: a ? !!a.correct : false, km: a ? a.km : null, answerText: answerText(q),
         myText: a ? (q.type === 'words' ? `${a.count} ord` : fmtValue(q, a.value)) : '', diff: a ? a.diff : null, right: a ? a.right : null,
         count: a ? a.count : 0, longest: a ? a.longest : '', raw: a ? a.raw : 0,
-        marked: q.type === 'board' ? !!(a && a.marks.some(m => m !== null)) : undefined,
+        marked: q.type === 'board' ? !!(a && a.marks.some(m => m !== null)) : undefined, items: q.type === 'board' ? boardItems(q) : undefined,
         parts: q.type === 'board' ? boardParts(q).length : undefined,
         diffText: a && q.type === 'date' ? fmtDateDiff(q, a.diff) : '',
         rank: a ? a.rank : null, nAnswers: Object.keys(S.answers[S.qi] || {}).length
@@ -540,6 +542,8 @@
   }
 
   // Värden rättar en whiteboard: del i (eller -1 = alla) blir rätt/fel; samma klick igen ångrar
+  // En del kan ha n > 1 (t.ex. fyra artister): värden markerar hur många som var rätt (0–n)
+  function markValue(p, m) { const n = p.n || 1; return m === true ? n : typeof m === 'number' ? Math.max(0, Math.min(n, m)) : 0; }
   function markBoard(pid, i, val) {
     const q = QS[S.qi], n = boardParts(q).length;
     const A = S.answers[S.qi] || (S.answers[S.qi] = {});
@@ -885,7 +889,7 @@
     document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
     document.querySelectorAll('[data-clip]').forEach(el => el.onclick = () => { el.blur(); ytToggle(el.dataset.clip === 'seq' ? 'seq' : +el.dataset.clip); });
     ytButtons();
-    document.querySelectorAll('[data-mark]').forEach(el => el.onclick = () => { const [pid, i, v] = el.dataset.mark.split('|'); markBoard(pid, +i, v === '1'); });
+    document.querySelectorAll('[data-mark]').forEach(el => el.onclick = () => { const [pid, i, v] = el.dataset.mark.split('|'); markBoard(pid, +i, v[0] === 'n' ? +v.slice(1) : v === '1'); });
     document.querySelectorAll('[data-markall]').forEach(el => el.onclick = () => { const [pid, v] = el.dataset.markall.split('|'); markBoard(pid, -1, v === '1'); });
   }
 
@@ -981,19 +985,24 @@
       const ps = boardParts(q), multi = ps.length > 1;
       const ids = Object.keys(P).sort((a, b) => P[a].name.localeCompare(P[b].name, 'sv'));
       const mk = pid => (A[pid] && A[pid].marks) || ps.map(() => null);
-      const state = m => m.every(x => x === null) ? '' : m.every(x => x === true) ? 'ok' : m.every(x => x === false) ? 'no' : (m.some(x => x === true) ? 'part' : 'no');
+      const full = (x, i) => markValue(ps[i], x) === (ps[i].n || 1), zero = (x, i) => x !== null && markValue(ps[i], x) === 0;
+      const state = m => m.every(x => x === null) ? '' : m.every(full) ? 'ok' : m.every(zero) ? 'no' : (m.some((x, i) => markValue(ps[i], x) > 0) ? 'part' : 'no');
       body = (S.step ? `<ol class="bparts answers pop">${ps.map(p => `<li>${p.q ? esc(p.q) + ' → ' : ''}<b>${esc(p.a)}</b></li>`).join('')}</ol>`
           : `<p class="answer muted">🔒 Facit är dolt – tryck <b>Visa facit</b> när alla är klara</p>`) + `
         <div class="bcards">${ids.map(pid => {
           const m = mk(pid), pts = A[pid] ? A[pid].points : 0;
-          const btns = (i, extra) => `<span class="bbtns ${extra || ''}"><button class="bok ${m[i] === true ? 'on' : ''}" data-mark="${esc(pid)}|${i}|1">✓</button><button class="bno ${m[i] === false ? 'on' : ''}" data-mark="${esc(pid)}|${i}|0">✗</button></span>`;
+          const btns = (i, extra) => (ps[i].n || 1) > 1
+            ? `<span class="bbtns cnt ${extra || ''}">${Array.from({ length: ps[i].n + 1 }, (_, k) => {
+                const v = markValue(ps[i], m[i]), on = m[i] !== null && m[i] !== undefined && v === k;
+                return `<button class="${k === 0 ? 'bno' : 'bok'} ${on ? 'on' : ''}" data-mark="${esc(pid)}|${i}|n${k}" title="${k} av ${ps[i].n} rätt">${k}</button>`; }).join('')}</span>`
+            : `<span class="bbtns ${extra || ''}"><button class="bok ${m[i] === true ? 'on' : ''}" data-mark="${esc(pid)}|${i}|1">✓</button><button class="bno ${m[i] === false ? 'on' : ''}" data-mark="${esc(pid)}|${i}|0">✗</button></span>`;
           return `<div class="bcard ${state(m)}" style="--c:${pcol(pid)}">
             <div class="bhead"><span class="bname">${esc(pl(pid).name)}</span>${multi ? `<span class="bpts">+${pts}</span>` : btns(0)}</div>
-            ${multi ? `<div class="brows">${ps.map((_, i) => `<span class="brow"><span class="bnum">${i + 1}</span>${btns(i)}</span>`).join('')}</div>
+            ${multi ? `<div class="brows">${ps.map((p, i) => `<span class="brow ${(p.n || 1) > 1 ? 'wide' : ''}"><span class="bnum">${i + 1}</span>${btns(i)}</span>`).join('')}</div>
               <div class="ball"><button data-markall="${esc(pid)}|1">alla ✓</button><button data-markall="${esc(pid)}|0">alla ✗</button></div>` : ''}
           </div>`;
         }).join('') || '<p class="hint">Inga spelare</p>'}</div>
-        <p class="hint">Rätta mot whiteboardsen: ✓ = rätt, ✗ = fel. Klicka igen för att ångra. ${multi ? `${boardEach(q)} p per rätt delsvar.` : ''}</p>`;
+        <p class="hint">Rätta mot whiteboardsen: ✓ = rätt, ✗ = fel${ps.some(p => (p.n || 1) > 1) ? ', siffror = antal rätt (t.ex. artister)' : ''}. Klicka igen för att ångra. ${multi ? `${boardEach(q)} p per rätt ${ps.some(p => (p.n || 1) > 1) ? 'svar' : 'delsvar'}.` : ''}</p>`;
     } else if (q.type === 'text') {
       const ids = Object.keys(A).sort((a, b) => (A[b].correct ? 1 : 0) - (A[a].correct ? 1 : 0));
       body = `<div class="answer">Rätt svar: <b>${esc(q.answer)}</b></div>

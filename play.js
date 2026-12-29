@@ -227,8 +227,9 @@
     if (!s.answered) { icon = '⌛'; title = 'Inget svar'; }
     else if (q.type === 'board' && !r.marked) { icon = '🧐'; title = 'Värden rättar…'; }
     else if (q.type === 'board') {
-      icon = r.right === r.parts ? '🎉' : r.right > 0 ? '👍' : '😬';
-      title = r.right === r.parts ? (r.parts > 1 ? 'Alla rätt!' : 'Rätt!') : r.right > 0 ? 'Delvis rätt' : 'Fel';
+      const tot = r.items || r.parts;
+      icon = r.right === tot ? '🎉' : r.right > 0 ? '👍' : '😬';
+      title = r.right === tot ? (tot > 1 ? 'Alla rätt!' : 'Rätt!') : r.right > 0 ? 'Delvis rätt' : 'Fel';
     }
     else if (q.type === 'words') {
       icon = r.rank === 1 ? '🏆' : r.points > 0 ? '👏' : '🙈';
@@ -245,7 +246,7 @@
       if (q.type === 'date') detail = `Du svarade ${esc(r.myText)} · ${esc(r.diffText)}`;
       if (q.type === 'number') detail = `Du svarade ${esc(r.myText)}`;
       if (q.type === 'order') detail = `${r.right} av ${q.items.length} på rätt plats`;
-      if (q.type === 'board' && r.marked && r.parts > 1) detail = `${r.right} av ${r.parts} rätt`;
+      if (q.type === 'board' && r.marked && (r.items || r.parts) > 1) detail = `${r.right} av ${r.items || r.parts} rätt`;
       if (q.type === 'words') detail = q.mode === 'longest' ? `Ditt längsta ord: ${esc((r.longest || '–').toUpperCase())} (${r.raw} bokstäver)` : `Du hittade ${r.count} godkända ord (${r.raw} ordpoäng)${r.longest ? ` · längsta: ${esc(r.longest.toUpperCase())}` : ''}`;
     }
     const rank = s.answered && closest && r.rank ? `<p class="muted">Plats ${r.rank} av ${r.nAnswers}</p>` : '';

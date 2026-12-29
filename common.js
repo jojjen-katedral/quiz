@@ -231,5 +231,7 @@ function boardParts(q) {
   if (Array.isArray(q.parts) && q.parts.length) return q.parts.map(p => typeof p === 'string' ? { q: p, a: '' } : p);
   return [{ q: '', a: q.answer || '' }];
 }
-// En whiteboardfråga är värd 1000 p (eller points), lika delat på delfrågorna
-function boardEach(q) { return q.pointsEach > 0 ? q.pointsEach : Math.round((q.points || 1000) / boardParts(q).length); }
+// Antal rättbara svar: en del med n: 4 (t.ex. fyra artister) räknas som fyra
+function boardItems(q) { return boardParts(q).reduce((s, p) => s + (p.n > 1 ? p.n : 1), 0); }
+// En whiteboardfråga är värd 1000 p (eller points), lika delat på alla rättbara svar
+function boardEach(q) { return q.pointsEach > 0 ? q.pointsEach : Math.round((q.points || 1000) / boardItems(q)); }

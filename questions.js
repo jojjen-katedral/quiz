@@ -81,7 +81,9 @@
 //      Whiteboard: gästerna skriver på egna whiteboards, mobilen visar bara frågorna.
 //      Vid svaret visas alla namn på TV:n med ✓ och ✗ – värden rättar för hand.
 //      Flera delfrågor visas och rättas samtidigt. Poäng: 1000 per fråga, lika delat på delarna
-//      (3 delar = 333 p per rätt del). Ändra med pointsEach eller points. En enda fråga: { type: 'board', text: '…', answer: '…' }.
+//      (3 delar = 333 p per rätt del). Ändra med pointsEach eller points.
+//      En del med  n: 4  (t.ex. "vilka fyra artister?") rättas med knapparna 0–4 och räknas som
+//      fyra svar: VM-låtarna har 2 + 1 + 4 = 7 svar à 143 p. En enda fråga: { type: 'board', text: '…', answer: '…' }.
 //
 //  Alla typer kan ha  showMap: { lat, lng, zoom, center, style }  – en karta (utan namn) med en nål
 //      visas på TV:n under frågan, t.ex. som följdfråga till en kartfråga. center/style är valfria.
@@ -191,9 +193,9 @@ window.QUIZ = {
         { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, label: 'Låt 2 – VM-hymnen' }   // DNA, hela låten – klicka igen för att stoppa
       ],
       parts: [
-        { q: 'Låt 1: Vilka två artister gjorde låten?', a: 'Shakira och Burna Boy' },
+        { q: 'Låt 1: Vilka två artister gjorde låten?', a: 'Shakira och Burna Boy', n: 2 },   // n = antal rätta artister att räkna
         { q: 'Låt 1: Vad heter låten?', a: 'Dai Dai' },
-        { q: 'Låt 2: Vilka fyra artister gjorde VM-hymnen?', a: 'Andrea Bocelli, David Guetta, Megan Thee Stallion och EJAE (låten heter DNA)' }
+        { q: 'Låt 2: Vilka fyra artister gjorde VM-hymnen?', a: 'Andrea Bocelli, David Guetta, Megan Thee Stallion och EJAE (låten heter DNA)', n: 4 }
       ],
       time: 120
     },

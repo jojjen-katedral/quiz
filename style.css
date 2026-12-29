@@ -456,3 +456,8 @@ path.mline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawline .9s 
 #confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #confetti i { position: absolute; top: -20px; width: 10px; height: 16px; animation: fall linear forwards; opacity: .95; }
 @keyframes fall { to { transform: translate(var(--x), 110vh) rotate(var(--r)); } }
+
+/* Delar med flera rätta svar (0–n) */
+.brow.wide { grid-column: 1 / -1; }
+.bbtns.cnt button { min-width: 2.1em; }
+.bbtns.cnt .bok.on { background: #2fbf71; border-color: #2fbf71; color: #fff; }
