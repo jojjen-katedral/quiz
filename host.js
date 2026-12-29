@@ -403,7 +403,7 @@
   function score(pid) {
     let s = 0;
     for (const qi in S.answers) { const a = S.answers[qi][pid]; if (a && a.points) s += a.points; }
-    return s;
+    return s + ((S.adj || {})[pid] || 0);
   }
   const pcol = pid => PLAYER_COLORS[((S.players[pid] || {}).color || 0) % PLAYER_COLORS.length];
   function ranking() {
@@ -533,6 +533,7 @@
     const c = conns.get(pid);
     if (c) { send(c, { t: 'kicked' }); conns.delete(pid); setTimeout(() => { try { c.close(); } catch (e) { } }, 400); }
     delete S.players[pid];
+    if (S.adj) delete S.adj[pid];
     for (const qi in S.answers) delete S.answers[qi][pid];
     save(); render(true);
   }
@@ -913,6 +914,9 @@
     const ic = $('#imgclear'); if (ic) ic.onclick = clearImgs;
     imgStatus();
     const ka = $('#kickall'); if (ka) ka.onclick = kickAll;
+    const at = $('#adjtoggle'); if (at) at.onclick = () => { adjOpen = !adjOpen; render(true); };
+    if (S.phase !== 'scores') adjOpen = false;
+    document.querySelectorAll('[data-adj]').forEach(el => el.onclick = () => { const k = el.dataset.adj, j = k.lastIndexOf('|'); adjust(k.slice(0, j), +k.slice(j + 1)); });
     document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => toggleText(el.dataset.toggle));
     document.querySelectorAll('[data-approve]').forEach(el => el.onclick = () => toggleWord(el.dataset.approve));
     document.querySelectorAll('[data-clip]').forEach(el => el.onclick = () => { el.blur(); const v = el.dataset.clip; ytToggle(v === 'seq' || v[0] === 'g' ? v : +v); });
@@ -1192,16 +1196,27 @@
     later(2600 + ids.length * 250, () => { if (S.phase === 'reveal' && !ytCur) Music.mood('calm'); });
   }
 
+  // Manuell poängjustering på ställningssidan (t.ex. felrättat eller bonus)
+  let adjOpen = false;
+  function adjust(pid, d) {
+    if (!S.players[pid]) return;
+    S.adj = S.adj || {};
+    S.adj[pid] = (S.adj[pid] || 0) + d;
+    if (!S.adj[pid]) delete S.adj[pid];
+    save(); render(true); broadcast();
+  }
   function scoresHTML(end) {
     if (end) return endHTML();
     const r = ranking(), max = Math.max(1, ...r.map(p => p.score));
+    const adj = S.adj || {};
     const rows = r.slice(0, 12).map((p, i) => `<div class="tbar" style="--c:${pcol(p.pid)};--d:${i * 0.07}s">
-      <span class="tname">${i + 1}. ${esc(p.name)}</span><div class="track"><div class="fill" style="width:${p.score / max * 100}%"></div></div>
-      <span class="tscore">${p.score}</span></div>`).join('') || '<p class="hint">Inga deltagare</p>';
+      <span class="tname">${i + 1}. ${esc(p.name)}</span><div class="track"><div class="fill" style="width:${Math.max(0, p.score) / max * 100}%"></div></div>
+      <span class="tscore">${p.score}${adj[p.pid] ? `<small class="adjnote">${adj[p.pid] > 0 ? '+' : ''}${adj[p.pid]} just.</small>` : ''}</span>
+      ${adjOpen ? `<span class="adjbtns">${[-100, -10, 10, 100].map(d => `<button class="btn alt sm" data-adj="${esc(p.pid)}|${d}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}</span>` : ''}</div>`).join('') || '<p class="hint">Inga deltagare</p>';
     const more = r.length > 12 ? `<p class="hint">… och ${r.length - 12} till</p>` : '';
-    return `<div class="scores"><h1 class="title">Ställning efter fråga ${S.qi + 1}</h1>
+    return `<div class="scores${adjOpen ? ' adjusting' : ''}"><h1 class="title">Ställning efter fråga ${S.qi + 1}</h1>
       <div class="bars">${rows}</div>${more}
-      <div class="ctrl"><button class="btn" id="go">${S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Visa vinnaren 🏆'}</button></div></div>`;
+      <div class="ctrl"><button class="btn alt" id="adjtoggle">${adjOpen ? '✓ Klar' : '✏️ Justera poäng'}</button><button class="btn" id="go">${S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Visa vinnaren 🏆'}</button></div></div>`;
   }
   // Slutskärmen: plats 3 och 2 visas, trumvirvel, sedan vinnaren med fanfar och konfetti
   function endHTML() {

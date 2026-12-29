@@ -479,3 +479,10 @@ path.mline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawline .9s 
 .bparts.rseq { font-size: 2.6em; margin: .1em 0 .4em; }
 .bparts.rseq .ans { color: var(--good); background: rgba(70,220,140,.15); border-radius: 10px; padding: 0 .25em; }
 .bparts.rseq .sexp { display: block; font-size: .42em; font-weight: 400; color: var(--muted); letter-spacing: 0; line-height: 1.2; margin-bottom: .3em; }
+
+/* Manuell poängjustering */
+.adjnote { display: block; font-size: .45em; font-weight: 400; color: var(--muted); }
+.adjbtns { display: flex; gap: 6px; margin-left: 12px; }
+.btn.sm { padding: 6px 12px; font-size: 18px; min-width: 0; border-radius: 10px; }
+.scores.adjusting .tbar, .scores.adjusting .fill { animation: none !important; opacity: 1 !important; transform: none !important; }
+.scores.adjusting .tbar { grid-template-columns: 9em 1fr 5em auto; }

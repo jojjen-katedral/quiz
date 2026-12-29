@@ -550,6 +550,15 @@
     } else if (peer) { try { peer.destroy(); } catch (_) { } peer = null; }
     setNet(false); later();
   }
+  // Håll mobilskärmen tänd medan quizet pågår (Wake Lock, stöds i de flesta nya mobiler)
+  let wake = null;
+  async function keepAwake() {
+    if (wake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) { wake = null; }
+  }
+  ['click', 'touchend'].forEach(ev => document.addEventListener(ev, keepAwake, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+  keepAwake();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && !(conn && conn.open)) { retry = 0; connecting = false; connect(); }
   });
