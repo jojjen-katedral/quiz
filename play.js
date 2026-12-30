@@ -99,7 +99,7 @@
 
   function questionView(s) {
     const q = s.q;
-    const head = `<div class="pq"><div class="pmeta"><span>Fråga ${s.qi + 1}/${s.total} · ${TYPE_LABEL[q.type]}</span><span id="ptimer" class="ptimer"></span></div>
+    const head = `<div class="pq"><div class="pmeta"><span>Fråga ${s.nr || s.qi + 1} · ${TYPE_LABEL[q.type]}</span><span id="ptimer" class="ptimer"></span></div>
       <p class="ptext">${esc(q.text)}</p></div>`;
     if (s.answered) return head + `<div class="pcard center"><div class="big">✅</div><h2>Svar inskickat</h2>
       <p>${esc(myAnswerText(s))}</p><p class="muted">Titta på TV:n!</p></div>`;

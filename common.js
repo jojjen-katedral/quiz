@@ -235,3 +235,19 @@ function boardParts(q) {
 function boardItems(q) { return boardParts(q).reduce((s, p) => s + (p.n > 1 ? p.n : 1), 0); }
 // En whiteboardfråga är värd 1000 p (eller points), lika delat på alla rättbara svar
 function boardEach(q) { return q.pointsEach > 0 ? q.pointsEach : Math.round((q.points || 1000) / boardItems(q)); }
+
+// Frågenummer: frågor med samma tema (följer på varandra) blir 1a, 1b, 1c …
+// Frågor utan tema får ett eget nummer.
+function questionNumbers(qs) {
+  const out = []; let n = 0, prev = null, k = 0;
+  qs.forEach((q, i) => {
+    const t = q.tema || null;
+    if (t === null || t !== prev) { n++; k = 0; } else k++;
+    out.push({ n, k, tema: t });
+    prev = t;
+  });
+  return out.map((o, i) => {
+    const size = out.filter(x => x.n === o.n).length;
+    return size > 1 ? o.n + 'abcdefghijklmnopqrstuvwxyz'[o.k] : String(o.n);
+  });
+}

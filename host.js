@@ -429,7 +429,7 @@
   function viewFor(pid) {
     const p = S.players[pid], q = QS[S.qi];
     const v = {
-      t: 'state', phase: S.phase, qi: S.qi, total: QS.length, title: Q.title,
+      t: 'state', phase: S.phase, qi: S.qi, total: QS.length, nr: qnr(S.qi), title: Q.title,
       me: { name: p.name, color: pcol(pid), score: score(pid) }
     };
     if (q && (S.phase === 'question' || S.phase === 'reveal')) {
@@ -520,6 +520,8 @@
     if (S.phase === 'end') { S.qi = QS.length - 1; grade(S.qi); return setPhase('reveal'); }
     if (S.phase === 'question' && S.qi > 0) { S.qi--; grade(S.qi); return setPhase('reveal'); }
   }
+  const QNR = questionNumbers(QS), QBLOCKS = QNR.length ? parseInt(QNR[QNR.length - 1], 10) : 0;
+  const qnr = i => QNR[i] || String(i + 1);
   function jump(i) { if (PREVIEW && i >= 0 && i < QS.length) startQuestion(i); }
   function resetGame() {
     if (S.phase !== 'end' && !confirm('Starta om från början? Alla poäng nollställs (spelarna är kvar).')) return;
@@ -931,7 +933,7 @@
     catch (e) { return '<p class="hint">(QR-koden kunde inte skapas)</p>'; }
   }
   function head(q) {
-    return `<div class="qtop"><span class="badge">Fråga ${S.qi + 1} / ${QS.length}</span>
+    return `<div class="qtop"><span class="badge">Fråga ${qnr(S.qi)}</span><span class="badge alt">${S.qi + 1} av ${QS.length}</span>
       <span class="badge alt">${TYPE_LABEL[q.type]}</span></div>`;
   }
 
@@ -1214,7 +1216,7 @@
       <span class="tscore">${p.score}${adj[p.pid] ? `<small class="adjnote">${adj[p.pid] > 0 ? '+' : ''}${adj[p.pid]} just.</small>` : ''}</span>
       ${adjOpen ? `<span class="adjbtns">${[-100, -10, 10, 100].map(d => `<button class="btn alt sm" data-adj="${esc(p.pid)}|${d}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}</span>` : ''}</div>`).join('') || '<p class="hint">Inga deltagare</p>';
     const more = r.length > 12 ? `<p class="hint">… och ${r.length - 12} till</p>` : '';
-    return `<div class="scores${adjOpen ? ' adjusting' : ''}"><h1 class="title">Ställning efter fråga ${S.qi + 1}</h1>
+    return `<div class="scores${adjOpen ? ' adjusting' : ''}"><h1 class="title">Ställning efter fråga ${qnr(S.qi)}</h1>
       <div class="bars">${rows}</div>${more}
       <div class="ctrl"><button class="btn alt" id="adjtoggle">${adjOpen ? '✓ Klar' : '✏️ Justera poäng'}</button><button class="btn" id="go">${S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Visa vinnaren 🏆'}</button></div></div>`;
   }
@@ -1332,7 +1334,7 @@
       <span>→/mellanslag nästa · ← tillbaka · version ${BUILD}</span>`;
     document.body.appendChild(bar);
     const sel = bar.querySelector('#pvjump');
-    sel.innerHTML = QS.map((q, i) => `<option value="${i}">${i + 1}. ${esc((q.text || '').slice(0, 50))}</option>`).join('');
+    sel.innerHTML = QS.map((q, i) => `<option value="${i}">${qnr(i)}. ${esc((q.text || '').slice(0, 50))}</option>`).join('');
     sel.onchange = () => { jump(+sel.value); sel.blur(); };
     bar.querySelector('#pvprev').onclick = e => { e.target.blur(); prev(); };
     bar.querySelector('#pvnext').onclick = e => { e.target.blur(); next(); };

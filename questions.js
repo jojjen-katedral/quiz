@@ -119,130 +119,58 @@ window.QUIZ = {
   questions: [
     // ===== 1. Maduro grips i Caracas =====
     {
+      tema: 'Maduro grips i Caracas',
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/caracas.jpg',
       target: { lat: 10.4415, lng: -66.9059, name: 'Caracas, Venezuela (Fuerte Tiuna)' },
       center: [20, 0], zoom: 2, maxKm: 1500,
       time: 40
     },
     {
+      tema: 'Maduro grips i Caracas',
       type: 'choice', text: 'Vilken av flaggorna är Venezuelas?',
       images: ['bilder/flagga-a.svg', 'bilder/flagga-b.svg', 'bilder/flagga-c.svg', 'bilder/flagga-d.svg'],
       answer: 2,            // A Colombia, B Ecuador, C Venezuela, D Bolivia
       time: 20
     },
     {
+      tema: 'Maduro grips i Caracas',
       type: 'choice', text: 'Vad heter vicepresidenten som tog över efter Nicolás Maduro?',
       options: ['María Corina Machado', 'Delcy Rodríguez', 'Cilia Flores', 'Navi Pillay'],
       answer: 1, time: 20
     },
     // ===== 2. OS: syskonen Wranå tar guld i curling =====
     {
+      tema: 'OS: syskonen Wranå tar guld i curling',
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/wrana.jpg',
       target: { lat: 46.5444, lng: 12.1331, name: 'Curlingstadion i Cortina d\'Ampezzo' },
       center: [20, 0], zoom: 2, maxKm: 500,
       time: 40
     },
     {
+      tema: 'OS: syskonen Wranå tar guld i curling',
       type: 'choice', text: 'Vilken av dessa är de riktiga olympiska ringarna?',
       images: ['bilder/ringar-a.png', 'bilder/ringar-b.png', 'bilder/ringar-c.png', 'bilder/ringar-d.png'],
       answer: 1,            // A orange och fel ordning, B rätt, C lila i stället för grön, D fel ordning
       time: 20
     },
     {
+      tema: 'OS: syskonen Wranå tar guld i curling',
       type: 'board', text: 'Vad handlar samtalet om?',
       clip: { youtube: 'https://youtu.be/MUSGEArIp00', start: 6, end: 37 },   // ljudet spelas, videon är dold
       answer: 'Fusk: kanadensarna petar på stenen efter hog-line',
       time: 60
     },
     {
+      tema: 'OS: syskonen Wranå tar guld i curling',
       type: 'number', text: 'Vilket tal kommer härnäst i varje följd?',
       labels: ['1, 1, 2, 3, 5, 8, 13, ?', '2, 3, 5, 7, 11, 13, ?', '2, 6, 12, 20, 30, ?'],
       answer: [21, 17, 42], start: ['', '', ''],
       explain: ['Fibonacci – summan av de två föregående talen', 'Primtal', 'Skillnaden ökar med 2 (4, 6, 8, 10, 12) – n·(n+1)'],
       time: 60   // alla tre visas och rättas samtidigt; varje följd rätt eller fel (333 p styck)
     },
-    // ===== 3. Det nya kattdjuret från Bolivia =====
+    // ===== 3. Hormuzsundet =====
     {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Leopardus_tilcayo_(5x3_cropped).jpg',
-      target: { lat: -16.212, lng: -67.745, name: 'Senda Verde, Yungas (Bolivia)' },
-      center: [20, 0], zoom: 2, maxKm: 1500,
-      time: 40
-    },
-    {
-      type: 'choice', text: 'Vilken av dessa är en ozelot?',
-      images: ['bilder/serval.png', 'bilder/karakal.jpg', 'bilder/panterlo.jpg', 'bilder/ozelot.jpg'],
-      answer: 3,            // A serval, B karakal, C panterlo (iberiskt lodjur), D ozelot
-      time: 20
-    },
-    // ===== 4. Sverige–Tunisien i fotbolls-VM =====
-    {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/sweden-1-0-tunisia-world-cup-2026-2048x1365.jpg',
-      target: { lat: 25.669, lng: -100.2445, name: 'Estadio BBVA, Monterrey (Mexiko)' },
-      center: [20, 0], zoom: 2, maxKm: 1500,
-      time: 40
-    },
-    {
-      type: 'choice', text: 'Vem är VM-historiens främste målskytt?',
-      options: ['Lionel Messi', 'Kylian Mbappé', 'Cristiano Ronaldo', 'Harry Kane'],
-      answer: 1, time: 20   // Mbappé, 22 mål efter VM 2026
-    },
-    {
-      type: 'board', text: 'VM-låtarna – lyssna och skriv på whiteboarden',
-      clips: [
-        // knapparna får inte avslöja titlarna
-        { youtube: 'https://youtu.be/fcnDmrtj6Sk', start: '0:50', end: '1:42', label: 'Låt 1' },              // Dai Dai
-        { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, label: 'Låt 2 – VM-hymnen' }   // DNA, hela låten – klicka igen för att stoppa
-      ],
-      parts: [
-        { q: 'Låt 1: Vilka två artister gjorde låten?', a: 'Shakira och Burna Boy', n: 2 },   // n = antal rätta artister att räkna
-        { q: 'Låt 1: Vad heter låten?', a: 'Dai Dai' },
-        { q: 'Låt 2: Vilka fyra artister gjorde VM-hymnen?', a: 'Andrea Bocelli, David Guetta, Megan Thee Stallion och EJAE (låten heter DNA)', n: 4 }
-      ],
-      time: 120
-    },
-    // ===== 5. Eurovision i Wien =====
-    {
-      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/982299561_1628328699340555_4909057636591546457_n.jpg',
-      target: { lat: 48.2025, lng: 16.3332, name: 'Wiener Stadthalle, Wien' },
-      center: [20, 0], zoom: 2, maxKm: 600,
-      time: 40
-    },
-    {
-      type: 'board', text: 'Den här låten var årets mest spelade på Spotify i världen',
-      clip: { youtube: 'https://youtu.be/HNfpew7qhms', start: 0, end: '1:00' },   // Djo – End of Beginning
-      parts: [
-        { q: 'Vad heter artisten?', a: 'Djo' },
-        { q: 'Från vilken tv-serie, som tog slut i år, är artisten känd?', a: 'Stranger Things' }
-      ],
-      time: 60
-    },
-    {
-      type: 'board', text: 'Medley! Gamla låtar som fick nytt liv på topplistorna – skriv låt och artist',
-      // Ett tryck på "Spela medleyt" kör alla fem i följd. Justera start/length (sekunder eller m:ss).
-      sequence: { label: 'Spela medleyt', crossfade: 0.6 },   // låtarna tonas in i varandra
-      clips: [
-        { youtube: 'https://youtu.be/tD4HCZe-tew', start: '0:49', end: '1:10',    // Lush Life
-          alt: ['https://youtu.be/RG-D4bcg54s', 'https://youtu.be/_r9zpLoQ3Zc'] },
-        { youtube: 'https://youtu.be/Ys7-6_t7OEQ', start: '2:35', end: '3:12',    // Beauty And A Beat
-          alt: ['https://youtu.be/Lf9OgcXV5cE'] },
-        { youtube: 'https://youtu.be/Ahha3Cqe_fk', start: '0:20', end: '1:01',    // The One That Got Away
-          alt: ['https://youtu.be/5ZsotZ-IqZs'] },
-        { youtube: 'https://youtu.be/Zi_XLOBDo_Y', start: '0:00', end: '0:15',    // Billie Jean
-          alt: ['https://youtu.be/Kr4EQDVETuA', 'https://youtu.be/P_7q2RJtVQA'] },
-        { youtube: 'https://youtu.be/NdYWuo9OFAw', start: '0:30', end: '1:09',    // Iris
-          alt: ['https://youtu.be/zDOILKOOUCo', 'https://youtu.be/Wjg5A9VtnIE'] }
-      ],
-      parts: [
-        { q: 'Låt 1', a: 'Lush Life – Zara Larsson' },
-        { q: 'Låt 2', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },
-        { q: 'Låt 3', a: 'The One That Got Away – Katy Perry' },
-        { q: 'Låt 4', a: 'Billie Jean – Michael Jackson' },
-        { q: 'Låt 5', a: 'Iris – The Goo Goo Dolls' }
-      ],
-      time: 240   // gott om tid medan låtarna spelas
-    },
-    // ===== 6. Hormuzsundet =====
-    {
+      tema: 'Hormuzsundet',
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/2164f5c_ftp-1-iypayt9f8ynm-2026-04-22t102740z-371511109-rc2aukarz0lt-rtrmadp-3-iran-crisis-oman-hormuz.avif',
       target: { lat: 26.2, lng: 56.25, name: 'Hormuzsundet' },
       center: [20, 0], zoom: 2, maxKm: 1000,
@@ -250,18 +178,21 @@ window.QUIZ = {
       time: 40
     },
     {
+      tema: 'Hormuzsundet',
       type: 'choice', text: 'I vilket land sitter nålen?',
       showMap: { lat: 26.2, lng: 56.25, center: [25.75, 56.2], zoom: 7 },   // karta med gränser och nål, utan namn
       options: ['Förenade Arabemiraten', 'Oman', 'Qatar', 'Bahrain'],
       answer: 1, time: 20
     },
     {
+      tema: 'Hormuzsundet',
       type: 'date', text: 'Vilket datum anföll USA och Israel Iran?',
       answer: '2026-02-28', precision: 'day',
       min: '2026-01-01', max: '2026-12-31', start: '2026-06-30',
       maxDiff: 90, time: 30   // 90 dagar fel = 0 p
     },
     {
+      tema: 'Hormuzsundet',
       type: 'words',
       text: 'Bilda det längsta ordet du kan av de 12 bokstäverna i HORMUZSUNDET – SUND och SUNDET räknas inte!',
       letters: 'HORMUZSUNDET',
@@ -310,18 +241,109 @@ window.QUIZ = {
         'urhems', 'uterums', 'utrums', 'zoners', 'zons'
       ]
     },
+    // ===== 4. Eurovision i Wien =====
+    {
+      tema: 'Eurovision i Wien',
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/982299561_1628328699340555_4909057636591546457_n.jpg',
+      target: { lat: 48.2025, lng: 16.3332, name: 'Wiener Stadthalle, Wien' },
+      center: [20, 0], zoom: 2, maxKm: 600,
+      time: 40
+    },
+    {
+      tema: 'Eurovision i Wien',
+      type: 'board', text: 'Den här låten var årets mest spelade på Spotify i världen',
+      clip: { youtube: 'https://youtu.be/HNfpew7qhms', start: 0, end: '1:00' },   // Djo – End of Beginning
+      parts: [
+        { q: 'Vad heter artisten?', a: 'Djo' },
+        { q: 'Från vilken tv-serie, som tog slut i år, är artisten känd?', a: 'Stranger Things' }
+      ],
+      time: 60
+    },
+    {
+      tema: 'Eurovision i Wien',
+      type: 'board', text: 'Medley! Gamla låtar som fick nytt liv på topplistorna – skriv låt och artist',
+      // Ett tryck på "Spela medleyt" kör alla fem i följd. Justera start/length (sekunder eller m:ss).
+      sequence: { label: 'Spela medleyt', crossfade: 0.6 },   // låtarna tonas in i varandra
+      clips: [
+        { youtube: 'https://youtu.be/tD4HCZe-tew', start: '0:49', end: '1:10',    // Lush Life
+          alt: ['https://youtu.be/RG-D4bcg54s', 'https://youtu.be/_r9zpLoQ3Zc'] },
+        { youtube: 'https://youtu.be/Ys7-6_t7OEQ', start: '2:35', end: '3:12',    // Beauty And A Beat
+          alt: ['https://youtu.be/Lf9OgcXV5cE'] },
+        { youtube: 'https://youtu.be/Ahha3Cqe_fk', start: '0:20', end: '1:01',    // The One That Got Away
+          alt: ['https://youtu.be/5ZsotZ-IqZs'] },
+        { youtube: 'https://youtu.be/Zi_XLOBDo_Y', start: '0:00', end: '0:15',    // Billie Jean
+          alt: ['https://youtu.be/Kr4EQDVETuA', 'https://youtu.be/P_7q2RJtVQA'] },
+        { youtube: 'https://youtu.be/NdYWuo9OFAw', start: '0:30', end: '1:09',    // Iris
+          alt: ['https://youtu.be/zDOILKOOUCo', 'https://youtu.be/Wjg5A9VtnIE'] }
+      ],
+      parts: [
+        { q: 'Låt 1', a: 'Lush Life – Zara Larsson' },
+        { q: 'Låt 2', a: 'Beauty and a Beat – Justin Bieber och Nicki Minaj' },
+        { q: 'Låt 3', a: 'The One That Got Away – Katy Perry' },
+        { q: 'Låt 4', a: 'Billie Jean – Michael Jackson' },
+        { q: 'Låt 5', a: 'Iris – The Goo Goo Dolls' }
+      ],
+      time: 240   // gott om tid medan låtarna spelas
+    },
+    // ===== 5. Sverige–Tunisien i fotbolls-VM =====
+    {
+      tema: 'Sverige–Tunisien i fotbolls-VM',
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/sweden-1-0-tunisia-world-cup-2026-2048x1365.jpg',
+      target: { lat: 25.669, lng: -100.2445, name: 'Estadio BBVA, Monterrey (Mexiko)' },
+      center: [20, 0], zoom: 2, maxKm: 1500,
+      time: 40
+    },
+    {
+      tema: 'Sverige–Tunisien i fotbolls-VM',
+      type: 'choice', text: 'Vem är VM-historiens främste målskytt?',
+      options: ['Lionel Messi', 'Kylian Mbappé', 'Cristiano Ronaldo', 'Harry Kane'],
+      answer: 1, time: 20   // Mbappé, 22 mål efter VM 2026
+    },
+    {
+      tema: 'Sverige–Tunisien i fotbolls-VM',
+      type: 'board', text: 'VM-låtarna – lyssna och skriv på whiteboarden',
+      clips: [
+        // knapparna får inte avslöja titlarna
+        { youtube: 'https://youtu.be/fcnDmrtj6Sk', start: '0:50', end: '1:42', label: 'Låt 1' },              // Dai Dai
+        { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, label: 'Låt 2 – VM-hymnen' }   // DNA, hela låten – klicka igen för att stoppa
+      ],
+      parts: [
+        { q: 'Låt 1: Vilka två artister gjorde låten?', a: 'Shakira och Burna Boy', n: 2 },   // n = antal rätta artister att räkna
+        { q: 'Låt 1: Vad heter låten?', a: 'Dai Dai' },
+        { q: 'Låt 2: Vilka fyra artister gjorde VM-hymnen?', a: 'Andrea Bocelli, David Guetta, Megan Thee Stallion och EJAE (låten heter DNA)', n: 4 }
+      ],
+      time: 120
+    },
+    // ===== 6. Det nya kattdjuret från Bolivia =====
+    {
+      tema: 'Det nya kattdjuret från Bolivia',
+      type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Leopardus_tilcayo_(5x3_cropped).jpg',
+      target: { lat: -16.212, lng: -67.745, name: 'Senda Verde, Yungas (Bolivia)' },
+      center: [20, 0], zoom: 2, maxKm: 1500,
+      time: 40
+    },
+    {
+      tema: 'Det nya kattdjuret från Bolivia',
+      type: 'choice', text: 'Vilken av dessa är en ozelot?',
+      images: ['bilder/serval.png', 'bilder/karakal.jpg', 'bilder/panterlo.jpg', 'bilder/ozelot.jpg'],
+      answer: 3,            // A serval, B karakal, C panterlo (iberiskt lodjur), D ozelot
+      time: 20
+    },
     // ===== 7. Sveriges nya regering =====
     {
+      tema: 'Sveriges nya regering',
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Regeringen_Kristersson_II.jpg',
       target: { lat: 59.3274, lng: 18.0716, name: 'Lejonbacken vid Stockholms slott' },
       maxKm: 2,
       time: 40
     },
     {
+      tema: 'Sveriges nya regering',
       type: 'number', text: 'Hur många dagar tog det mellan valet och att Ulf Kristersson valdes till statsminister igen?',
       answer: 78, unit: 'dagar', min: 0, maxDiff: 30, time: 30
     },
     {
+      tema: 'Sveriges nya regering',
       type: 'choice', text: 'Vilken av skjortorna skänkte Elisabeth Thand Ringqvist till Musikhjälpen?',
       images: ['bilder/watermarked_img_3223316961201288599.jpg', 'bilder/watermarked_img_5007154745111393339.jpg', 'bilder/watermarked_img_13032809797948910195.jpg', 'bilder/watermarked_img_14493451828282174265.jpg'],
       answer: 1,            // A röd, B grön (rätt), C blå, D gul
@@ -329,12 +351,14 @@ window.QUIZ = {
     },
     // ===== 8. USA:s bombning av Havanna =====
     {
+      tema: 'USA:s bombning av Havanna',
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/AttackCuba.webp',
       target: { lat: 23.1458, lng: -82.3333, name: 'Örlogsvarvet i Casablanca, Havannas hamn (Kuba)' },
       maxKm: 1500,
       time: 40
     },
     {
+      tema: 'USA:s bombning av Havanna',
       type: 'board', text: 'Vad är den röda tråden i varje låtgrupp?',
       // En medley-knapp per grupp – låtarna i gruppen tonas in i varandra. Tider: start/end.
       groupOptions: { crossfade: 0.6 },
