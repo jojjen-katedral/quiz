@@ -65,19 +65,19 @@ Poängen räknas per deltagare (mobil). Vill ni tävla i lag delar laget en mobi
 
 [Öppna spellistan på YouTube](https://www.youtube.com/watch_videos?video_ids=MUSGEArIp00,HNfpew7qhms,tD4HCZe-tew,Ys7-6_t7OEQ,Ahha3Cqe_fk,Zi_XLOBDo_Y,NdYWuo9OFAw,fcnDmrtj6Sk,7Mr3B6thNrQ) – i quizordning:
 
-1. Curlingbråket (fråga 2c) – MUSGEArIp00
-2. Djo – End of Beginning (fråga 4b) – HNfpew7qhms
-3. Zara Larsson – Lush Life (fråga 4c, medley) – tD4HCZe-tew
-4. Justin Bieber ft. Nicki Minaj – Beauty And A Beat (4c) – Ys7-6_t7OEQ
-5. Katy Perry – The One That Got Away (4c) – Ahha3Cqe_fk
-6. Michael Jackson – Billie Jean (4c) – Zi_XLOBDo_Y
-7. Goo Goo Dolls – Iris (4c) – NdYWuo9OFAw
-8. Shakira & Burna Boy – Dai Dai (fråga 5c) – fcnDmrtj6Sk
-9. Bocelli, Guetta, Megan Thee Stallion & EJAE – DNA (5c) – 7Mr3B6thNrQ
+1. Curlingbråket (fråga 6) – MUSGEArIp00
+2. Djo – End of Beginning (fråga 13) – HNfpew7qhms
+3. Zara Larsson – Lush Life (fråga 14, medley) – tD4HCZe-tew
+4. Justin Bieber ft. Nicki Minaj – Beauty And A Beat (14) – Ys7-6_t7OEQ
+5. Katy Perry – The One That Got Away (14) – Ahha3Cqe_fk
+6. Michael Jackson – Billie Jean (14) – Zi_XLOBDo_Y
+7. Goo Goo Dolls – Iris (14) – NdYWuo9OFAw
+8. Shakira & Burna Boy – Dai Dai (fråga 17) – fcnDmrtj6Sk
+9. Bocelli, Guetta, Megan Thee Stallion & EJAE – DNA (17) – 7Mr3B6thNrQ
 
 Länken skapar en tillfällig spellista. Vill du behålla den: öppna den inloggad och välj Spara.
 
-### Spellista: Röda tråden (fråga 8b)
+### Spellista: Röda tråden (fråga 24)
 
 [Öppna spellistan på YouTube](https://www.youtube.com/watch_videos?video_ids=mzJj5-lubeM,Fpu5a0Bl8eY,NCOtREEomxg,T9Jcs45GhxU,0BU4PMtMakA,HdoYM8MaD78,hDd2G_V1rzc,u9l0YBKcGnY,6Ejga4kJUts,HtUH9z_Oey8,WGoDaYjdfSg,pkcJEvMcnEg,TJAfLE39ZZ8,SCngPse1iiI) – grupp 1 (röd), 2 (säldjur), 3 (bär), 4 (27-klubben) i ordning.
 
@@ -88,4 +88,4 @@ På ställningssidan finns knappen **✏️ Justera poäng** som ger −100/−1
 PeerJS, Leaflet och qrcode-generator ligger i `lib/` (licenser bredvid), så sidorna hämtar inga skript från andra webbplatser. Kartbilderna (CARTO), YouTube och PeerJS anslutningsserver kräver fortfarande internet.
 
 ### Numrering och ordning
-Frågorna ligger i kronologisk ordning efter händelse. Varje fråga har `tema:`; frågor med samma tema i följd numreras automatiskt 1a, 1b, 1c … (en ensam fråga får bara en siffra). Flytta ett helt tema-block för att ändra ordningen.
+Frågorna ligger i kronologisk ordning efter händelse och numreras 1, 2, 3 … Delfrågor som visas samtidigt i en fråga (talföljder, delar på whiteboardfrågor) heter a, b, c. Varje fråga har `tema:`; ställningen visas när ett tema är slut (före nästa kartfråga), och efter sista frågan går quizet direkt till vinnaren.

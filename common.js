@@ -182,7 +182,7 @@ function fmtNum(n) {
 // Matchresultat visas som 5–1, ett enda tal som "5 mål"
 function fmtNumValue(q, v) {
   const arr = Array.isArray(v) ? v : [v];
-  const s = arr.map(fmtNum).join(arr.length === 2 ? '–' : ' / ');
+  const s = arr.map(x => x == null ? '–' : fmtNum(x)).join(arr.length === 2 ? '–' : ' / ');
   return q.unit ? s + ' ' + q.unit : s;
 }
 

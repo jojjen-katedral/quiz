@@ -237,8 +237,9 @@
       if (allAnswered()) setTimeout(() => { if (S.phase === 'question' && allAnswered()) reveal(); }, 1500);
     } else if (d.t === 'draft') {
       const pid = c.pid, q = QS[S.qi];
-      if (!pid || !S.players[pid] || S.phase !== 'question' || d.qi !== S.qi || q.type !== 'map') return;
-      const v = clean(q, d.value);
+      if (!pid || !S.players[pid] || S.phase !== 'question' || d.qi !== S.qi || !['map', 'number', 'date', 'text', 'order'].includes(q.type)) return;
+      if ((S.answers[S.qi] || {})[pid]) return;
+      const v = clean(q, d.value, true);
       if (v === null) return;
       S.drafts = S.drafts || {}; (S.drafts[S.qi] = S.drafts[S.qi] || {})[pid] = v;
       save();
@@ -257,7 +258,7 @@
       if (allAnswered()) setTimeout(() => { if (S.phase === 'question' && allAnswered()) reveal(); }, 1500);
     }
   }
-  function clean(q, v) {
+  function clean(q, v, partial) {
     if (q.type === 'choice') { v = v | 0; return v >= 0 && v < q.options.length ? v : null; }
     if (q.type === 'text') { v = String(v || '').trim().slice(0, 60); return v || null; }
     if (q.type === 'map') {
@@ -271,8 +272,8 @@
     if (q.type === 'number') {
       const n = numAnswers(q).length, arr = Array.isArray(v) ? v : [v];
       if (arr.length !== n) return null;
-      const out = arr.map(parseNum);
-      if (out.some(x => x === null)) return null;
+      const out = arr.map(x => x == null || x === '' ? null : parseNum(x));
+      if (partial ? out.every(x => x === null) : out.some(x => x === null)) return null;
       return Array.isArray(q.answer) ? out : out[0];
     }
     if (q.type === 'order') {
@@ -324,10 +325,10 @@
         a.err = a.diff; a.close = Math.max(0, 1 - a.diff / dateMaxDiff(q));
       } else if (q.type === 'number') {
         const ans = numAnswers(q), val = Array.isArray(a.value) ? a.value : [a.value];
-        a.diff = ans.reduce((d, x, i) => d + Math.abs(val[i] - x), 0);
+        a.diff = ans.reduce((d, x, i) => d + (val[i] == null ? Math.abs(x) + 1e9 : Math.abs(val[i] - x)), 0);
         if (ans.length > 1) {   // flera tal (t.ex. talföljder): varje del rätt eller fel
           const tol = q.tolerance || 0;
-          a.right = ans.filter((x, i) => Math.abs(val[i] - x) <= tol).length;
+          a.right = ans.filter((x, i) => val[i] != null && Math.abs(val[i] - x) <= tol).length;
           a.points = Math.round(SC.max * a.right / ans.length);
           a.correct = a.right > 0;
         } else { a.err = a.diff; a.close = Math.max(0, 1 - a.diff / numLimit(q, 0)); }
@@ -479,6 +480,7 @@
   // Ordningsfrågans alternativ i den blandade ordning som visas (samma för alla)
   function shownItems(qi) { const it = orderItems(QS[qi]), p = (S.perm || {})[qi] || it.map((_, i) => i); return p.map(i => it[i]); }
   function startQuestion(i) {
+    revealNames = false;
     S.qi = i; S.qStart = Date.now(); S.answers[i] = S.answers[i] || {};
     S.perm = S.perm || {};
     if (QS[i].type === 'order' && !S.perm[i]) S.perm[i] = shuffle(orderItems(QS[i]).length);
@@ -499,7 +501,14 @@
     if (!D) return;
     for (const pid in D) if (!A[pid] && S.players[pid]) A[pid] = { value: D[pid], ms: q.time * 1000, draft: true };
   }
+  const LETTERS_LC = 'abcdefghijklmnopqrstuvwxyz';
+  const shortPart = t => { t = String(t || ''); return t.length > 34 ? t.slice(0, 32) + '…' : t; };
   function revealStep() { S.step = 1; save(); render(true); broadcast(); }
+  function scoresAfter(i) {
+    const a = QS[i], b = QS[i + 1];
+    if (!b) return false;
+    return b.type === 'map' || (a.tema && b.tema && a.tema !== b.tema);
+  }
   function next() {
     if (S.phase === 'reveal' && twoStep(QS[S.qi]) && !S.step) return revealStep();
     if (PREVIEW) {
@@ -510,7 +519,12 @@
     }
     if (S.phase === 'lobby') { if (QS.length) startQuestion(0); }
     else if (S.phase === 'question') reveal();
-    else if (S.phase === 'reveal') setPhase('scores');
+    else if (S.phase === 'reveal') {
+      // Ställningen visas bara när ett frågebatteri är slut (före nästa kartfråga); efter sista frågan direkt till vinnaren
+      if (S.qi + 1 >= QS.length) setPhase('end');
+      else if (scoresAfter(S.qi)) setPhase('scores');
+      else startQuestion(S.qi + 1);
+    }
     else if (S.phase === 'scores') { if (S.qi + 1 < QS.length) startQuestion(S.qi + 1); else setPhase('end'); }
   }
   function prev() {
@@ -520,8 +534,7 @@
     if (S.phase === 'end') { S.qi = QS.length - 1; grade(S.qi); return setPhase('reveal'); }
     if (S.phase === 'question' && S.qi > 0) { S.qi--; grade(S.qi); return setPhase('reveal'); }
   }
-  const QNR = questionNumbers(QS), QBLOCKS = QNR.length ? parseInt(QNR[QNR.length - 1], 10) : 0;
-  const qnr = i => QNR[i] || String(i + 1);
+  const qnr = i => String(i + 1);   // huvudfrågorna numreras 1, 2, 3 …; delfrågor inom en fråga heter a, b, c
   function jump(i) { if (PREVIEW && i >= 0 && i < QS.length) startQuestion(i); }
   function resetGame() {
     if (S.phase !== 'end' && !confirm('Starta om från början? Alla poäng nollställs (spelarna är kvar).')) return;
@@ -897,14 +910,15 @@
   }
   function full() {
     soundForPhase();
-    if (map) { map.remove(); map = null; }
+    if (map) { try { map.stop(); map.remove(); } catch (e) { } map = null; }
     if (ytCur && (ytCur.qi !== S.qi || S.phase === 'lobby' || S.phase === 'end')) ytStop();
     const q = QS[S.qi];
     if (S.phase === 'lobby') app.innerHTML = lobbyHTML();
     else if (S.phase === 'question') { app.innerHTML = questionHTML(q); if (q.showMap) drawShowMap(q); }
     else if (S.phase === 'reveal') { app.innerHTML = revealHTML(q); if (q.type === 'map') drawMap(q); }
     else app.innerHTML = scoresHTML(S.phase === 'end');
-    if (S.phase === 'end') { playEnd(); const re = $('#replayend'); if (re) re.onclick = () => { re.blur(); render(true); }; }
+    if (S.phase === 'end') { playEnd(); const re = $('#replayend'); if (re) re.onclick = () => { re.blur(); render(true); };
+      const rb = $('#resultsbtn'); if (rb) rb.onclick = () => { rb.blur(); showResults(); }; }
     else { endTimers.forEach(clearTimeout); endTimers = []; }
     fitIopts();
     const go = $('#go');
@@ -933,7 +947,7 @@
     catch (e) { return '<p class="hint">(QR-koden kunde inte skapas)</p>'; }
   }
   function head(q) {
-    return `<div class="qtop"><span class="badge">Fråga ${qnr(S.qi)}</span><span class="badge alt">${S.qi + 1} av ${QS.length}</span>
+    return `<div class="qtop"><span class="badge">Fråga ${S.qi + 1} / ${QS.length}</span>
       <span class="badge alt">${TYPE_LABEL[q.type]}</span></div>`;
   }
 
@@ -1032,7 +1046,7 @@
             : `<span class="bbtns ${extra || ''}"><button class="bok ${m[i] === true ? 'on' : ''}" data-mark="${esc(pid)}|${i}|1">✓</button><button class="bno ${m[i] === false ? 'on' : ''}" data-mark="${esc(pid)}|${i}|0">✗</button></span>`;
           return `<div class="bcard ${state(m)}" style="--c:${pcol(pid)}">
             <div class="bhead"><span class="bname">${esc(pl(pid).name)}</span>${multi ? `<span class="bpts">+${pts}</span>` : btns(0)}</div>
-            ${multi ? `<div class="brows">${ps.map((p, i) => `<span class="brow ${(p.n || 1) > 1 ? 'wide' : ''}"><span class="bnum">${i + 1}</span>${btns(i)}</span>`).join('')}</div>
+            ${multi ? `<div class="brows">${ps.map((p, i) => `<div class="brow"><span class="bnum">${LETTERS_LC[i] || i + 1}</span><span class="blbl">${esc(shortPart(p.q))}</span>${btns(i)}</div>`).join('')}</div>
               <div class="ball"><button data-markall="${esc(pid)}|1">alla ✓</button><button data-markall="${esc(pid)}|0">alla ✗</button></div>` : ''}
           </div>`;
         }).join('') || '<p class="hint">Inga spelare</p>'}</div>
@@ -1046,10 +1060,10 @@
         <p class="hint">Klicka på ett svar för att ändra rätt/fel</p>`;
     } else if (q.type === 'map') {
       const ids = shown(q);
-      body = S.step ? `<div class="mapwrap"><div id="map"></div>
+      body = S.step ? `<div class="mapwrap"><div class="mapcell"><div id="map"></div><button class="btn alt mapbtn" id="maptoggle">${revealNames ? '🗺️ Dölj namn' : '🏷️ Visa namn'}</button></div>
         <ol class="maplist anim">${ids.map((pid, i) => `<li style="--c:${pcol(pid)};--d:${2.2 + i * 0.25}s">
           <b>${esc(pl(pid).name)}</b><span>${fmtKm(A[pid].km)}${A[pid].draft ? ' <small>(ej låst)</small>' : ''}</span><span class="pts">+${A[pid].points}</span></li>`).join('') || '<li>Inga nålar</li>'}</ol></div>${summary(q)}`
-        : `<div class="mapwrap one"><div id="map"></div></div>`;
+        : `<div class="mapwrap one"><div class="mapcell"><div id="map"></div><button class="btn alt mapbtn" id="maptoggle">${revealNames ? '🗺️ Dölj namn' : '🏷️ Visa namn'}</button></div></div>`;
     } else if (q.type === 'words') {
       const ids = shown(q), found = new Map();
       for (const pid in A) for (const w of validWords(S.qi, A[pid])) {
@@ -1094,7 +1108,7 @@
       ${q.type === 'order' ? `<div class="answer">Rätt ordning:</div>` : ''}
       ${q.type === 'words' ? `<div class="answer">Längsta möjliga: <b>${esc(answerText(q))}</b> · ${wordSet(q).size} ord i ordlistan</div>` : ''}
       ${body}
-      <div class="ctrl"><button class="btn" id="go">${twoStep(q) && !S.step ? (q.type === 'map' ? 'Visa rätt plats 📍' : 'Visa facit ✔') : PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : 'Visa ställning'}</button></div></div>`;
+      <div class="ctrl"><button class="btn" id="go">${twoStep(q) && !S.step ? (q.type === 'map' ? 'Visa rätt plats 📍' : 'Visa facit ✔') : PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : S.qi + 1 >= QS.length ? 'Visa vinnaren 🏆' : scoresAfter(S.qi) ? 'Visa ställning' : 'Nästa fråga ▶'}</button></div></div>`;
   }
 
   // Talföljder: hela följden med rätt tal insatt (och ev. förklaring) så att logiken syns
@@ -1141,20 +1155,32 @@
     const el = $('#qmap'), sm = q.showMap;
     if (!el || typeof L === 'undefined') return;
     const ll = [sm.lat, sm.lng];
-    map = L.map(el, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false })
+    const m = map = L.map(el, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: 0.25 })
       .setView(sm.center || ll, sm.zoom || 7);
-    mapLayer(sm.style || Q.mapStyle, Q.cartoKey, { detectRetina: true }).addTo(map);
-    setTimeout(() => map && map.invalidateSize(), 50);
+    if (sm.bounds) m.fitBounds(sm.bounds, { padding: [10, 10], animate: false });
+    mapLayer(sm.style || Q.mapStyle, Q.cartoKey, { detectRetina: true }).addTo(m);
+    setTimeout(() => { if (m !== map) return; m.invalidateSize({ animate: false }); if (sm.bounds) m.fitBounds(sm.bounds, { padding: [10, 10], animate: false }); }, 50);
     if (sm.marker !== false) L.circleMarker(ll, { radius: 14, color: '#fff', weight: 4, fillColor: '#f5c84c', fillOpacity: 1 }).addTo(map);
   }
-  let mapToken = 0;
+  let mapToken = 0, revealNames = false;
   const TPIN = '<span class="sdrop"><svg viewBox="0 0 44 58" width="44" height="58"><path d="M22 57C22 57 3 33 3 21a19 19 0 0 1 38 0c0 12-19 36-19 36z" fill="#ffd23f" stroke="#1a1030" stroke-width="3"/><circle cx="22" cy="21" r="8" fill="#1a1030"/></svg></span>';
   function drawMap(q) {
     if (typeof L === 'undefined') return;
     const tok = ++mapToken, later = (ms, f) => setTimeout(() => { if (tok === mapToken && map) f(); }, ms);
     const A = S.answers[S.qi] || {};
     map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
-    mapLayer(q.revealStyle || Q.revealStyle || 'labels', Q.cartoKey).addTo(map);
+    // Samma karta som spelarna hade; knappen "Visa namn" byter till kartan med namn
+    const plain = q.mapStyle || Q.mapStyle, named = q.revealStyle || Q.revealStyle || 'labels';
+    let layer = mapLayer(revealNames ? named : plain, Q.cartoKey).addTo(map);
+    const tg = $('#maptoggle');
+    if (tg) tg.onclick = () => {
+      tg.blur(); revealNames = !revealNames;
+      const m = map, oldL = layer, nl = mapLayer(revealNames ? named : plain, Q.cartoKey).addTo(m);
+      layer = nl;
+      const drop = () => { if (m === map && m.hasLayer(oldL)) m.removeLayer(oldL); };
+      nl.once('load', drop); setTimeout(drop, 2500);
+      tg.textContent = revealNames ? '🗺️ Dölj namn' : '🏷️ Visa namn';
+    };
     const t = [q.target.lat, q.target.lng];
     const ids = shown(q).filter(pid => A[pid] && A[pid].value);
     const ll = pid => [A[pid].value.lat, A[pid].value.lng];
@@ -1234,8 +1260,66 @@
     return `<div class="scores end"><h1 class="title" id="endtitle">${r.length ? 'Och vinnaren är …' : 'Slut!'}</h1>
       <div class="podium">${pod(second, 2)}${firstHTML}${pod(third, 3)}</div>
       ${rest ? `<ol class="plist rest hide">${rest}</ol>` : ''}
-      <div class="ctrl hide" id="endctrl"><button class="btn alt" id="replayend">🔁 Visa igen</button><button class="btn alt" id="kickall">Töm listan</button><button class="btn" id="reset">Till lobbyn – spela igen</button></div>
-      <div id="confetti"></div></div>`;
+      <div class="ctrl hide" id="endctrl"><button class="btn alt" id="resultsbtn">📊 Visa resultat från alla frågor</button><button class="btn alt" id="replayend">🔁 Visa igen</button><button class="btn alt" id="kickall">Töm listan</button><button class="btn" id="reset">Till lobbyn – spela igen</button></div>
+      <canvas id="fireworks"></canvas><div id="confetti"></div></div>`;
+  }
+  // Tabell: poäng per fråga och deltagare
+  function resultsHTML() {
+    const r = ranking();
+    const short = t => { t = String(t || ''); return t.length > 46 ? t.slice(0, 44) + '…' : t; };
+    const rows = QS.map((q, i) => {
+      const A = S.answers[i] || {}, pts = r.map(p => (A[p.pid] && A[p.pid].points) || 0), best = Math.max(...pts);
+      return `<tr><td class="rq"><b>${i + 1}</b> ${esc(short(q.text))}${q.tema ? `<small>${esc(q.tema)}</small>` : ''}</td>${pts.map(x =>
+        `<td class="${x > 0 && x === best ? 'best' : ''}">${A && Object.keys(A).length ? x : '–'}</td>`).join('')}</tr>`;
+    }).join('');
+    const adj = S.adj || {}, hasAdj = r.some(p => adj[p.pid]);
+    return `<div class="resmodal" id="resmodal"><div class="rescard">
+      <div class="reshead"><h2>Resultat fråga för fråga</h2><button class="btn" id="resclose">Stäng ✕</button></div>
+      <div class="resscroll"><table class="restable"><thead><tr><th></th>${r.map(p => `<th style="--c:${pcol(p.pid)}">${esc(p.name)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}${hasAdj ? `<tr class="adjrow"><td class="rq">Poängjustering</td>${r.map(p => `<td>${adj[p.pid] ? (adj[p.pid] > 0 ? '+' : '') + adj[p.pid] : '–'}</td>`).join('')}</tr>` : ''}</tbody>
+      <tfoot><tr><td class="rq">Totalt</td>${r.map(p => `<td>${p.score}</td>`).join('')}</tr></tfoot></table></div></div></div>`;
+  }
+  function showResults() {
+    const old = $('#resmodal'); if (old) old.remove();
+    document.body.insertAdjacentHTML('beforeend', resultsHTML());
+    $('#resclose').onclick = () => $('#resmodal').remove();
+    $('#resmodal').onclick = e => { if (e.target.id === 'resmodal') e.currentTarget.remove(); };
+  }
+  // Fyrverkerier på en canvas bakom pallen
+  let fwRaf = 0;
+  function fireworks(ms) {
+    const cv = $('#fireworks'); if (!cv) return;
+    cancelAnimationFrame(fwRaf);
+    const ctx = cv.getContext('2d'), W = cv.width = cv.offsetWidth, H = cv.height = cv.offsetHeight;
+    const cols = ['#ff4d6d', '#3fa7ff', '#ffd23f', '#5ee08a', '#c77dff', '#ff9f1c', '#ffffff'];
+    const rockets = [], sparks = [], stopAt = performance.now() + ms;
+    let last = performance.now(), nextLaunch = 0;
+    const launch = () => rockets.push({ x: W * (0.12 + Math.random() * 0.76), y: H, vx: (Math.random() - .5) * 1.5, vy: -(H / 75) * (0.75 + Math.random() * 0.3), c: cols[Math.random() * cols.length | 0] });
+    const burst = r => {
+      const n = 70 + Math.random() * 50 | 0, sp = 2.5 + Math.random() * 3, two = Math.random() < .35 ? cols[Math.random() * cols.length | 0] : null;
+      for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n, v = sp * (0.6 + Math.random() * 0.5);
+        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: two && i % 2 ? two : r.c }); }
+      if (Math.random() < .5) Music.sfx('pop');
+    };
+    const tick = now => {
+      const dt = Math.min(3, (now - last) / 16.7); last = now;
+      if (S.phase !== 'end' || !document.body.contains(cv)) return;
+      if (now < stopAt && now > nextLaunch) { launch(); if (Math.random() < .4) launch(); nextLaunch = now + 350 + Math.random() * 600; }
+      ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i];
+        r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 0.12 * dt;
+        ctx.fillStyle = '#fff6d0'; ctx.beginPath(); ctx.arc(r.x, r.y, 2.5, 0, 7); ctx.fill();
+        if (r.vy >= -1.5) { burst(r); rockets.splice(i, 1); } }
+      for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.05 * dt; p.vx *= 0.985; p.vy *= 0.985; p.life -= 0.012 * dt;
+        if (p.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      if (now < stopAt || rockets.length || sparks.length) fwRaf = requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, W, H);
+    };
+    fwRaf = requestAnimationFrame(tick);
   }
   let endTimers = [];
   function playEnd() {
@@ -1251,7 +1335,7 @@
     at(t, () => { Music.sfx('drumroll'); const ti = $('#endtitle'); if (ti) ti.classList.add('tense'); });
     t += 3000;
     at(t, () => {
-      show('.pod.p1'); Music.sfx('fanfare'); confetti();
+      show('.pod.p1'); Music.sfx('fanfare'); confetti(); fireworks(16000);
       const ti = $('#endtitle');
       if (ti) { ti.classList.remove('tense'); ti.textContent = winners.length > 1 ? '🎆 Delad seger! 🎆' : `🎆 ${winners[0].name} vinner! 🎆`; }
     });

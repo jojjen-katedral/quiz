@@ -110,7 +110,7 @@
     if (q.type === 'date') return head + `<div class="pcard">${dateInput(q)}<p class="err" id="err"></p>
       <button class="btn" id="send">Skicka</button></div>`;
     if (q.type === 'number') return head + `<div class="pcard">${q.fields.map((f, i) => `
-      ${f ? `<label>${esc(f)}</label>` : ''}<div class="stepper">
+      ${f ? `<label>${q.fields.length > 1 ? `<b class="flet">${'abcdefghij'[i]})</b> ` : ''}${esc(f)}</label>` : ''}<div class="stepper">
         <button class="sbtn" data-f="${i}" data-d="-1" aria-label="minska">−</button>
         <input class="numin" data-f="${i}" inputmode="decimal" autocomplete="off" value="${esc(startVal(q, i))}" placeholder="?">
         <button class="sbtn" data-f="${i}" data-d="1" aria-label="öka">+</button></div>`).join('')}
@@ -202,14 +202,16 @@
     requestAnimationFrame(() => api.set(idx));
     return api;
   }
-  function bindDayWheels(q) {
+  function bindDayWheels(q, onTouch) {
     const ys = wheelYears(q);
-    let D, M, Y;
+    let D, M, Y, ready = false;
+    setTimeout(() => { ready = true; }, 600);   // ignorera hjulens egen startinställning
+    const touched = st => { if (st && ready && onTouch) onTouch(); };
     const dim = () => new Date(Y ? ys[Y.get()] : ys[0], M.get() + 1, 0).getDate();
     const fix = settled => { const n = dim(); D.mark(n); if (settled && D.get() >= n) D.set(n - 1, true); };
-    D = bindWheel($('#wday'), (i, st) => st && fix(true));
-    M = bindWheel($('#wmonth'), (i, st) => fix(st));
-    if ($('#wyear')) Y = bindWheel($('#wyear'), (i, st) => fix(st));
+    D = bindWheel($('#wday'), (i, st) => { if (st) { fix(true); touched(st); } });
+    M = bindWheel($('#wmonth'), (i, st) => { fix(st); touched(st); });
+    if ($('#wyear')) Y = bindWheel($('#wyear'), (i, st) => { fix(st); touched(st); });
     requestAnimationFrame(() => fix(false));
     return () => {
       const y = Y ? ys[Y.get()] : ys[0], m = M.get() + 1, d = Math.min(D.get() + 1, dim());
@@ -274,6 +276,7 @@
     } else if (q.type === 'text') {
       const inp = $('#ans');
       $('#send').onclick = () => { const v = inp.value.trim(); if (v) answer(v); };
+      inp.oninput = () => { const v = inp.value.trim(); if (v) sendDraft(st.qi, v); };
       inp.onkeydown = ev => { if (ev.key === 'Enter') $('#send').click(); };
     } else if (q.type === 'date') bindDate(q);
     else if (q.type === 'number') bindNumber(q);
@@ -303,6 +306,12 @@
 
   function err(msg) { const e = $('#err'); if (e) e.textContent = msg || ''; }
 
+  // Utkast: det man fyllt i men inte hunnit skicka räknas ändå när tiden tar slut
+  let draftTimer = 0;
+  function sendDraft(qi, value) {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => { if (!pendingAt && value != null) send({ t: 'draft', qi, value }); }, 300);
+  }
   function bindDate(q) {
     const p = q.precision === 'month' || q.precision === 'year' ? q.precision : 'day';
     let era = 1;
@@ -311,7 +320,18 @@
       document.querySelectorAll('.ebtn').forEach(x => x.classList.toggle('sel', x === b));
     });
     if (q.start && p === 'year' && parseYear(q.start) < 0) document.querySelector('.ebtn[data-e="-1"]')?.click();
-    const wheelVal = $('#wday') ? bindDayWheels(q) : null;
+    const qi = st.qi;
+    const wheelVal = $('#wday') ? bindDayWheels(q, () => sendDraft(qi, wheelVal())) : null;
+    const readDraft = () => {
+      if (p === 'day') { const v = $('#dval').value; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; }
+      const y = parseInt(($('#dyear').value || '').replace(/\D/g, ''), 10);
+      if (!y) return null;
+      if (p === 'year') return era * y;
+      const m = $('#dmonth').value; return m ? era * y + '-' + String(m).padStart(2, '0') : null;
+    };
+    if (!wheelVal) document.querySelectorAll('#dval, #dyear, #dmonth, .ebtn').forEach(el => {
+      el.addEventListener('change', () => sendDraft(qi, readDraft())); el.addEventListener('input', () => sendDraft(qi, readDraft())); el.addEventListener('click', () => setTimeout(() => sendDraft(qi, readDraft()), 0));
+    });
     $('#send').onclick = () => {
       let v;
       if (wheelVal) v = wheelVal();
@@ -344,7 +364,15 @@
       if (typeof q.min === 'number') v = Math.max(q.min, v);
       if (typeof q.max === 'number') v = Math.min(q.max, v);
       inp.value = String(+v.toFixed(dec)).replace('.', ',');
+      inp.dataset.touched = '1'; numDraft();
     });
+    const qi = st.qi;
+    // Även delvis ifyllda svar skickas som utkast (tomma/orörda fält räknas inte)
+    const numDraft = () => {
+      const vals = inputs.map(i => i.dataset.touched || parseNum(i.value) !== parseNum(i.defaultValue) ? parseNum(i.value) : null);
+      if (vals.some(v => v !== null)) sendDraft(qi, inputs.length > 1 ? vals : vals[0]);
+    };
+    inputs.forEach(inp => { inp.oninput = () => { inp.dataset.touched = '1'; numDraft(); }; });
     inputs.forEach(inp => inp.onkeydown = ev => { if (ev.key === 'Enter') $('#send').click(); });
     $('#send').onclick = () => {
       const vals = inputs.map(i => parseNum(i.value));
@@ -362,8 +390,9 @@
       const it = b.closest('.oitem');
       if (+b.dataset.mv < 0 && it.previousElementSibling) list.insertBefore(it, it.previousElementSibling);
       else if (+b.dataset.mv > 0 && it.nextElementSibling) list.insertBefore(it.nextElementSibling, it);
-      flash(it);
+      flash(it); orderDraft();
     });
+    const qi = st.qi, orderDraft = () => sendDraft(qi, [...list.children].map(x => +x.dataset.i));
     list.querySelectorAll('.oitem').forEach(it => {
       it.addEventListener('pointerdown', ev => {
         if (ev.target.closest('.obtn') || pendingAt) return;
@@ -383,7 +412,7 @@
         base = it.getBoundingClientRect().top;
         it.style.transform = `translateY(${y - base}px)`;
       });
-      const end = () => { if (!drag || drag.it !== it) return; it.classList.remove('dragging'); it.style.transform = ''; drag = null; };
+      const end = () => { if (!drag || drag.it !== it) return; it.classList.remove('dragging'); it.style.transform = ''; drag = null; orderDraft(); };
       it.addEventListener('pointerup', end);
       it.addEventListener('pointercancel', end);
     });
@@ -395,14 +424,22 @@
     const tileBtns = () => [...tilesEl.children];
     const letters = s.q.tiles.map(c => c.toLowerCase());
     // Markera brickor som används av ordet i rutan
+    // picked = de brickor som används, i ordningen bokstäverna står – så att just den bricka man tryckte på markeras
+    let picked = [];
     const sync = () => {
-      const w = normWord(inp.value), need = {};
-      for (const c of w) need[c] = (need[c] || 0) + 1;
-      tileBtns().forEach(b => { const c = b.dataset.c; const used = need[c] > 0; if (used) need[c]--; b.classList.toggle('used', used); });
+      const w = [...normWord(inp.value)], next = [];
+      w.forEach((c, i) => {
+        let b = picked[i] && picked[i].dataset.c === c && !next.includes(picked[i]) ? picked[i] : null;
+        if (!b) b = tileBtns().find(x => x.dataset.c === c && !next.includes(x) && !picked.includes(x))
+          || tileBtns().find(x => x.dataset.c === c && !next.includes(x));
+        if (b) next.push(b);
+      });
+      picked = next;
+      tileBtns().forEach(b => b.classList.toggle('used', picked.includes(b)));
       const bad = !wordFits(letters, w) && w.length > 0;
       inp.classList.toggle('bad', bad);
     };
-    tileBtns().forEach(b => b.onclick = () => { if (b.classList.contains('used') || pendingAt) return; inp.value += b.textContent; sync(); });
+    tileBtns().forEach(b => b.onclick = () => { if (b.classList.contains('used') || pendingAt) return; picked.length = [...normWord(inp.value)].length; picked.push(b); inp.value += b.textContent; sync(); });
     inp.oninput = () => { inp.value = inp.value.toUpperCase(); sync(); };
     inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#send').click(); } };
     $('#wback').onclick = () => { inp.value = inp.value.slice(0, -1); sync(); };

@@ -180,7 +180,7 @@ window.QUIZ = {
     {
       tema: 'Hormuzsundet',
       type: 'choice', text: 'I vilket land sitter nålen?',
-      showMap: { lat: 26.2, lng: 56.25, center: [25.75, 56.2], zoom: 7 },   // karta med gränser och nål, utan namn
+      showMap: { lat: 26.2, lng: 56.25, center: [24.8, 54.8], zoom: 6, bounds: [[21.8, 50.2], [27.6, 59.6]] },   // utzoomad karta med gränser och nål, utan namn – Qatar, Bahrain, Förenade Arabemiraten och Oman syns
       options: ['Förenade Arabemiraten', 'Oman', 'Qatar', 'Bahrain'],
       answer: 1, time: 20
     },
@@ -308,9 +308,9 @@ window.QUIZ = {
         { youtube: 'https://youtu.be/7Mr3B6thNrQ', start: 0, label: 'Låt 2 – VM-hymnen' }   // DNA, hela låten – klicka igen för att stoppa
       ],
       parts: [
-        { q: 'Låt 1: Vilka två artister gjorde låten?', a: 'Shakira och Burna Boy', n: 2 },   // n = antal rätta artister att räkna
         { q: 'Låt 1: Vad heter låten?', a: 'Dai Dai' },
-        { q: 'Låt 2: Vilka fyra artister gjorde VM-hymnen?', a: 'Andrea Bocelli, David Guetta, Megan Thee Stallion och EJAE (låten heter DNA)', n: 4 }
+        { q: 'Låt 1: Vilka två artister gjorde låten?', a: 'Shakira och Burna Boy', n: 2 },   // n = antal rätta artister att räkna
+        { q: 'Låt 2: Nämn två av artisterna bakom VM-hymnen', a: 'Två av: Andrea Bocelli, David Guetta, Megan Thee Stallion, EJAE (låten heter DNA)', n: 2 }
       ],
       time: 120
     },
