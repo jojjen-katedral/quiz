@@ -329,7 +329,43 @@ window.QUIZ = {
       answer: 3,            // A serval, B karakal, C panterlo (iberiskt lodjur), D ozelot
       time: 20
     },
-    // ===== 7. Sveriges nya regering =====
+    // ===== 7. GTA VI och årets filmer (19 november) =====
+    {
+      tema: 'GTA VI och årets filmer',
+      type: 'map', text: 'Var ligger staden som Vice City i GTA VI bygger på?',
+      target: { lat: 25.7743, lng: -80.1937, name: 'Miami, Florida (USA)' },
+      maxKm: 1500, time: 40
+    },
+    {
+      tema: 'GTA VI och årets filmer',
+      type: 'date', text: 'Vilket datum släpptes GTA VI?',
+      answer: '2026-11-19', min: '2026-01-01', max: '2026-12-31', precision: 'day', time: 30
+    },
+    {
+      tema: 'GTA VI och årets filmer',
+      // Välj de största: listan visas i bokstavsordning; störst summa på de valda vinner (relativ poäng)
+      type: 'pick', text: 'Årets 15 mest inkomstbringande filmer i världen – välj de tre som drog in mest!',
+      hint: 'drog in mest', pick: 3, unit: 'mn $',
+      items: [   // intäkter i världen, miljoner dollar (The Numbers, 30 dec 2026)
+        { text: 'Spider-Man: Brand New Day', value: 2541 },
+        { text: 'The Odyssey', value: 1813 },
+        { text: 'Avengers: Doomsday', value: 1592 },
+        { text: 'Toy Story 5', value: 1150 },
+        { text: 'Michael', value: 1021 },
+        { text: 'The Super Mario Galaxy Movie', value: 1013 },
+        { text: 'Djävulen bär Prada 2', value: 693 },
+        { text: 'Project Hail Mary', value: 689 },
+        { text: 'Pegasus 3', value: 641 },
+        { text: 'Hungerspelen: Sunrise on the Reaping', value: 586 },
+        { text: 'Minions & Monsters', value: 531 },
+        { text: 'Obsession', value: 521 },
+        { text: 'Resident Evil', value: 427 },
+        { text: 'Backrooms', value: 400 },
+        { text: 'Hoppers', value: 390 }
+      ],
+      time: 60
+    },
+    // ===== 8. Sveriges nya regering =====
     {
       tema: 'Sveriges nya regering',
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Regeringen_Kristersson_II.jpg',
@@ -349,7 +385,7 @@ window.QUIZ = {
       answer: 1,            // A röd, B grön (rätt), C blå, D gul
       time: 20
     },
-    // ===== 8. USA:s bombning av Havanna =====
+    // ===== 9. USA:s bombning av Havanna =====
     {
       tema: 'USA:s bombning av Havanna',
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/AttackCuba.webp',
