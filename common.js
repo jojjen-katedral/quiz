@@ -6,9 +6,9 @@ const PLAYER_COLORS = ['#ff4d6d', '#3fa7ff', '#ffd23f', '#5ee08a', '#c77dff', '#
   '#9bf6ff', '#caffbf', '#ffc6ff', '#fdffb6', '#e76f51', '#8ecae6', '#b5e48c', '#f4a261'];
 const OPT_COLORS = ['#e63950', '#2f7de1', '#d99a0b', '#2fae5f'];
 const OPT_SHAPES = ['▲', '◆', '●', '■'];
-const TYPE_LABEL = { choice: 'Flerval', text: 'Fritext', map: 'Kartnål', date: 'Datum', number: 'Gissa siffran', order: 'Rätt ordning', words: 'Ordjakt', board: 'Whiteboard' };
+const TYPE_LABEL = { choice: 'Flerval', text: 'Fritext', map: 'Kartnål', date: 'Datum', number: 'Gissa siffran', order: 'Rätt ordning', words: 'Ordjakt', board: 'Whiteboard', pick: 'Välj de största' };
 const MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
-const CLOSEST_TYPES = ['map', 'date', 'number', 'order', 'words'];   // typer där "närmast vinner"
+const CLOSEST_TYPES = ['map', 'date', 'number', 'order', 'words', 'pick'];   // typer där "närmast vinner"
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_ATTR = '© OpenStreetMap';
 
@@ -189,6 +189,15 @@ function fmtNumValue(q, v) {
 // ---------- Rätt ordning ----------
 function orderItems(q) { return (q.items || []).map(x => typeof x === 'string' ? { text: x } : x); }
 
+// ---------- Välj de största (pick) ----------
+// items: [{ text, value }] – värdet (t.ex. intäkter) visas först i facit. pick = hur många man väljer.
+function pickItems(q) { return (q.items || []).map(x => typeof x === 'string' ? { text: x, value: 0 } : x); }
+function pickN(q) { return q.pick || 3; }
+// Visningsordning på TV och mobil: bokstavsordning, så att listan inte avslöjar något
+function pickOrder(q) { const it = pickItems(q); return it.map((_, i) => i).sort((a, b) => it[a].text.localeCompare(it[b].text, 'sv')); }
+function pickBest(q) { return pickItems(q).map(x => x.value).sort((a, b) => b - a).slice(0, pickN(q)).reduce((s, x) => s + x, 0); }
+function fmtPickValue(q, v) { return fmtNum(Math.round(v)) + (q.unit ? ' ' + q.unit : ''); }
+
 // ---------- Gemensamt ----------
 function fmtValue(q, v) {
   if (v == null) return '';
@@ -197,6 +206,7 @@ function fmtValue(q, v) {
   if (q.type === 'date') return fmtDate(q, v);
   if (q.type === 'number') return fmtNumValue(q, v);
   if (q.type === 'order') { const it = orderItems(q); return v.map(i => (it[i] || {}).text).join(' → '); }
+  if (q.type === 'pick') { const it = pickItems(q); return v.map(i => (it[i] || {}).text).join(', '); }
   return '';
 }
 

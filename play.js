@@ -93,6 +93,7 @@
     if (q.type === 'date') return fmtDate(q, s.my);
     if (q.type === 'number') return fmtNumValue(q, s.my);
     if (q.type === 'order') return 'Ordningen är låst 🔒';
+    if (q.type === 'pick') { const m = new Map(q.pickList.map(x => [x.i, x.t])); return (s.my || []).map(i => m.get(i)).join(', '); }
     if (q.type === 'words') return `Du skickade ${s.words.ok.length + s.words.bad.length} ord`;
     return 'Nålen är satt 📍';
   }
@@ -128,6 +129,9 @@
       <p class="wmsg" id="wmsg"></p>
       <div class="mywords" id="mywords"></div>
       <button class="link" id="wdone">Jag är klar</button></div>`;
+    if (q.type === 'pick') return head + `<div class="ppick"><p class="muted center" id="pickcount">Välj ${q.pick}</p>
+      <div class="pickbtns">${q.pickList.map(x => `<button class="pickbtn" data-i="${x.i}">${esc(x.t)}</button>`).join('')}</div>
+      <button class="btn" id="send" disabled>Välj ${q.pick} till</button></div>`;
     if (q.type === 'order') return head + `<div class="porder">${q.ends ? `<div class="oend">${esc(q.ends[0])}</div>` : ''}
       <div id="olist">${q.items.map((t, i) => `<div class="oitem" data-i="${i}"><span class="grip">☰</span><span class="otxt">${esc(t)}</span>
         <span class="obtns"><button class="obtn" data-mv="-1" aria-label="upp">▲</button><button class="obtn" data-mv="1" aria-label="ner">▼</button></span></div>`).join('')}</div>
@@ -248,6 +252,7 @@
       if (q.type === 'date') detail = `Du svarade ${esc(r.myText)} · ${esc(r.diffText)}`;
       if (q.type === 'number') detail = `Du svarade ${esc(r.myText)}`;
       if (q.type === 'order') detail = `${r.right} av ${q.items.length} på rätt plats`;
+      if (q.type === 'pick') detail = `Dina val: ${esc(r.myText)} · summa ${esc(r.sumText)}`;
       if (q.type === 'board' && r.marked && (r.items || r.parts) > 1) detail = `${r.right} av ${r.items || r.parts} rätt`;
       if (q.type === 'words') detail = q.mode === 'longest' ? `Ditt längsta ord: ${esc((r.longest || '–').toUpperCase())} (${r.raw} bokstäver)` : `Du hittade ${r.count} godkända ord (${r.raw} ordpoäng)${r.longest ? ` · längsta: ${esc(r.longest.toUpperCase())}` : ''}`;
     }
@@ -281,6 +286,7 @@
     } else if (q.type === 'date') bindDate(q);
     else if (q.type === 'number') bindNumber(q);
     else if (q.type === 'order') bindOrder();
+    else if (q.type === 'pick') bindPick(q);
     else if (q.type === 'words') bindWords(s);
     else if (typeof L !== 'undefined' && document.getElementById('pmap')) {
       pmap = L.map('pmap', { worldCopyJump: true }).setView([25, 10], 1);   // alltid utzoomad världskarta
@@ -381,6 +387,26 @@
     };
   }
 
+  // Välj de största: tryck för att välja/avvälja, max q.pick st
+  function bindPick(q) {
+    const qi = st.qi, k = q.pick, sel = [];
+    const btns = [...document.querySelectorAll('.pickbtn')], send = $('#send'), cnt = $('#pickcount');
+    const upd = () => {
+      btns.forEach(b => { const on = sel.includes(+b.dataset.i); b.classList.toggle('on', on); b.disabled = !on && sel.length >= k; });
+      cnt.textContent = sel.length < k ? `Välj ${k - sel.length} till (${sel.length}/${k})` : `${k} valda – lås när du är nöjd`;
+      send.disabled = sel.length !== k;
+      send.textContent = sel.length === k ? 'Lås valet 🔒' : `Välj ${k - sel.length} till`;
+      if (sel.length) sendDraft(qi, sel.slice());
+    };
+    btns.forEach(b => b.onclick = () => {
+      if (pendingAt) return;
+      const i = +b.dataset.i, j = sel.indexOf(i);
+      if (j >= 0) sel.splice(j, 1); else if (sel.length < k) sel.push(i);
+      upd();
+    });
+    send.onclick = () => { if (sel.length === k) answer(sel.slice()); };
+    upd();
+  }
   // Dra-och-släpp (fungerar med finger och mus) + pilknappar
   function bindOrder() {
     const list = $('#olist');

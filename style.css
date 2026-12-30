@@ -513,3 +513,23 @@ ol.bparts li::marker, ol.pparts li::marker { font-weight: 800; color: var(--gold
 .restable td.best { color: var(--good); font-weight: 800; }
 .restable tfoot td { font-weight: 800; font-size: 22px; border-top: 3px solid var(--line); border-bottom: 0; padding-top: 8px; color: var(--gold); }
 .restable .adjrow td { color: var(--muted); font-style: italic; }
+
+/* Välj de största (pick) */
+.picklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5em .8em; margin: .4em 0 .6em; }
+.pickitem { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .45em .7em; font-size: 1.25em; font-weight: 700; line-height: 1.2; }
+.pickres { display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow: auto; font-size: .88em; }
+.pickres .pkrow { display: grid; grid-template-columns: 2em minmax(0, 15em) 1fr 7.5em 6em; align-items: center; gap: .6em; padding: 1px 8px; border-radius: 8px; line-height: 1.25; background: rgba(255,255,255,.04); animation: popin .5s both; animation-delay: var(--d); }
+.pickres .pkrow.top { background: rgba(61,220,132,.13); }
+.pickres .pnum { font-weight: 800; color: var(--muted); text-align: right; }
+.pickres .ptitle { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pickres .pbar { height: 14px; background: rgba(255,255,255,.08); border-radius: 7px; overflow: hidden; }
+.pickres .pbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #ff9f1c); border-radius: 7px; }
+.pickres .pval { text-align: right; font-variant-numeric: tabular-nums; font-size: .9em; }
+.pickres .pwho { display: flex; gap: 4px; }
+.pickres .pwho b { width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--c); color: #0b1026; display: grid; place-items: center; font-size: .8em; }
+.ppick { display: flex; flex-direction: column; gap: 10px; padding: 0 4px 12px; }
+.pickbtns { display: grid; grid-template-columns: 1fr; gap: 7px; }
+.pickbtn { font: inherit; font-weight: 700; text-align: left; padding: 11px 14px; border-radius: 12px; border: 2px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); }
+.pickbtn.on { background: var(--gold); border-color: var(--gold); color: #0b1026; }
+.pickbtn.on::before { content: '✓ '; }
+.pickbtn:disabled { opacity: .4; }

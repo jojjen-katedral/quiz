@@ -89,3 +89,9 @@ PeerJS, Leaflet och qrcode-generator ligger i `lib/` (licenser bredvid), så sid
 
 ### Numrering och ordning
 Frågorna ligger i kronologisk ordning efter händelse och numreras 1, 2, 3 … Delfrågor som visas samtidigt i en fråga (talföljder, delar på whiteboardfrågor) heter a, b, c. Varje fråga har `tema:`; ställningen visas när ett tema är slut (före nästa kartfråga), och efter sista frågan går quizet direkt till vinnaren.
+
+### Utkast
+`host.html?quiz=utkast` laddar `utkast.js` i stället för `questions.js` (eget sparutrymme, så det riktiga quizet påverkas inte). Granska: `host.html?quiz=utkast&granska`.
+
+### Frågetypen "Välj de största" (`pick`)
+`items: [{ text, value }]`, `pick: 3`, `unit`. Listan visas i bokstavsordning; varje lag väljer `pick` st på mobilen och den största summan vinner (relativ poäng). Facit visar listan sorterad med staplar och vilka lag som valde vad.
