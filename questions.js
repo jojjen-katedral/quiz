@@ -162,11 +162,24 @@ window.QUIZ = {
     },
     {
       tema: 'OS: syskonen Wranå tar guld i curling',
-      type: 'number', text: 'Vilket tal kommer härnäst i varje följd?',
-      labels: ['1, 1, 2, 3, 5, 8, 13, ?', '2, 3, 5, 7, 11, 13, ?', '2, 6, 12, 20, 30, ?'],
-      answer: [21, 17, 42], start: ['', '', ''],
-      explain: ['Fibonacci – summan av de två föregående talen', 'Primtal', 'Skillnaden ökar med 2 (4, 6, 8, 10, 12) – n·(n+1)'],
-      time: 60   // alla tre visas och rättas samtidigt; varje följd rätt eller fel (333 p styck)
+      type: 'board',
+      text: 'Medaljligan i vinter-OS 2026: vilket land kom trea – och i vilken gren tog de alla sina medaljer?',
+      table: {
+        head: ['#', 'Land', 'Guld', 'Silver', 'Brons', 'Totalt'],
+        rows: [
+          [1, 'Norge', 18, 12, 11, 41],
+          [2, 'USA', 12, 12, 9, 33],
+          [3, { hide: 'Nederländerna' }, 10, 7, 3, 20],
+          [4, 'Italien', 10, 6, 14, 30],
+          [5, 'Tyskland', 8, 10, 8, 26],
+          [6, 'Frankrike', 8, 9, 6, 23],
+          [7, 'Sverige', 8, 6, 4, 18]
+        ]
+      },
+      parts: [
+        { q: 'Land och gren (båda måste vara rätt)', a: 'Nederländerna – skridsko (hastighetsåkning på skridskor, inkl. short track)' }
+      ],
+      time: 60
     },
     // ===== 3. Hormuzsundet =====
     {
@@ -328,6 +341,21 @@ window.QUIZ = {
       images: ['bilder/serval.png', 'bilder/karakal.jpg', 'bilder/panterlo.jpg', 'bilder/ozelot.jpg'],
       answer: 3,            // A serval, B karakal, C panterlo (iberiskt lodjur), D ozelot
       time: 20
+    },
+    {
+      tema: 'Det nya kattdjuret från Bolivia',
+      type: 'choice',
+      text: 'Den 20 november 2026 hävdade en matematiker på Anthropic att han tillsammans med Claude bevisat ett 167 år gammalt matematiskt problem. Vilket?',
+      options: ['Goldbachs förmodan', 'Riemannhypotesen', 'P mot NP-problemet', 'Collatz förmodan'],
+      answer: 1, time: 20
+    },
+    {
+      tema: 'Det nya kattdjuret från Bolivia',
+      type: 'number', text: 'Vilket tal kommer härnäst i varje följd?',
+      labels: ['1, 1, 2, 3, 5, 8, 13, ?', '2, 3, 5, 7, 11, 13, ?', '2, 6, 12, 20, 30, ?'],
+      answer: [21, 17, 42], start: ['', '', ''],
+      explain: ['Fibonacci – summan av de två föregående talen', 'Primtal', 'Skillnaden ökar med 2 (4, 6, 8, 10, 12) – n·(n+1)'],
+      time: 60   // alla tre visas och rättas samtidigt; varje följd rätt eller fel (333 p styck)
     },
     // ===== 7. GTA VI och årets filmer (19 november) =====
     {

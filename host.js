@@ -517,6 +517,13 @@
     for (const pid in D) if (!A[pid] && S.players[pid]) A[pid] = { value: D[pid], ms: q.time * 1000, draft: true };
   }
   const LETTERS_LC = 'abcdefghijklmnopqrstuvwxyz';
+  // Tabell på TV:n (t.ex. medaljligan). En cell { hide: 'Nederländerna' } visas som ??? tills facit visas.
+  function tableHTML(q, reveal) {
+    const t = q.table; if (!t) return '';
+    const cell = c => c && typeof c === 'object' ? (reveal ? `<b class="trev">${esc(c.hide)}</b>` : '<b class="thide">???</b>') : esc(c);
+    return `<table class="qtable ${reveal ? 'pop' : ''}">${t.head ? `<thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>` : ''}
+      <tbody>${t.rows.map(r => `<tr class="${r.some(c => c && typeof c === 'object') ? 'hl' : ''}">${r.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
   const shortPart = t => { t = String(t || ''); return t.length > 34 ? t.slice(0, 32) + '…' : t; };
   function revealStep() { S.step = 1; save(); render(true); broadcast(); }
   function scoresAfter(i) {
@@ -1023,6 +1030,7 @@
       <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
       <h2 class="qtext">${esc(q.text)}</h2>
       ${clipBtns(q)}
+      ${tableHTML(q, false)}
       ${q.image ? `<div class="qimgwrap"><img src="${esc(imgSrc(q.image))}" alt=""></div>` : ''}
       ${q.showMap ? `<div class="mapside"><div id="qmap" class="qmap"></div>${body}</div>` : body}
       <div class="qfoot"><div id="answered" class="answered"></div>
@@ -1053,7 +1061,7 @@
       const mk = pid => (A[pid] && A[pid].marks) || ps.map(() => null);
       const full = (x, i) => markValue(ps[i], x) === (ps[i].n || 1), zero = (x, i) => x !== null && markValue(ps[i], x) === 0;
       const state = m => m.every(x => x === null) ? '' : m.every(full) ? 'ok' : m.every(zero) ? 'no' : (m.some((x, i) => markValue(ps[i], x) > 0) ? 'part' : 'no');
-      body = (S.step ? `<ol class="bparts answers pop">${ps.map(p => `<li>${p.q ? esc(p.q) + ' → ' : ''}<b>${esc(p.a)}</b></li>`).join('')}</ol>`
+      body = (S.step && q.table ? tableHTML(q, true) : '') + (S.step ? `<ol class="bparts answers pop">${ps.map(p => `<li>${p.q ? esc(p.q) + ' → ' : ''}<b>${esc(p.a)}</b></li>`).join('')}</ol>`
           : `<p class="answer muted">🔒 Facit är dolt – tryck <b>Visa facit</b> när alla är klara</p>`) + `
         <div class="bcards">${ids.map(pid => {
           const m = mk(pid), pts = A[pid] ? A[pid].points : 0;

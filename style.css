@@ -533,3 +533,12 @@ ol.bparts li::marker, ol.pparts li::marker { font-weight: 800; color: var(--gold
 .pickbtn.on { background: var(--gold); border-color: var(--gold); color: #0b1026; }
 .pickbtn.on::before { content: '✓ '; }
 .pickbtn:disabled { opacity: .4; }
+
+/* Tabell i frågan (medaljligan m.m.) */
+.qtable { border-collapse: collapse; font-size: 1.35em; margin: .2em 0 .5em; font-variant-numeric: tabular-nums; }
+.qtable th { color: var(--muted); font-weight: 600; font-size: .75em; padding: .15em .9em; text-align: right; border-bottom: 2px solid var(--line); }
+.qtable th:nth-child(2), .qtable td:nth-child(2) { text-align: left; }
+.qtable td { padding: .12em .9em; text-align: right; border-bottom: 1px solid rgba(255,255,255,.07); }
+.qtable tr.hl td { background: rgba(255,210,63,.12); }
+.qtable .thide { color: var(--gold); letter-spacing: .1em; }
+.qtable .trev { color: var(--good); }
