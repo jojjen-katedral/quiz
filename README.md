@@ -66,18 +66,18 @@ Poängen räknas per deltagare (mobil). Vill ni tävla i lag delar laget en mobi
 [Öppna spellistan på YouTube](https://www.youtube.com/watch_videos?video_ids=MUSGEArIp00,HNfpew7qhms,tD4HCZe-tew,Ys7-6_t7OEQ,Ahha3Cqe_fk,Zi_XLOBDo_Y,NdYWuo9OFAw,fcnDmrtj6Sk,7Mr3B6thNrQ) – i quizordning:
 
 1. Curlingbråket (fråga 6) – MUSGEArIp00
-2. Djo – End of Beginning (fråga 13) – HNfpew7qhms
-3. Zara Larsson – Lush Life (fråga 14, medley) – tD4HCZe-tew
-4. Justin Bieber ft. Nicki Minaj – Beauty And A Beat (14) – Ys7-6_t7OEQ
-5. Katy Perry – The One That Got Away (14) – Ahha3Cqe_fk
-6. Michael Jackson – Billie Jean (14) – Zi_XLOBDo_Y
-7. Goo Goo Dolls – Iris (14) – NdYWuo9OFAw
-8. Shakira & Burna Boy – Dai Dai (fråga 17) – fcnDmrtj6Sk
-9. Bocelli, Guetta, Megan Thee Stallion & EJAE – DNA (17) – 7Mr3B6thNrQ
+2. Djo – End of Beginning (fråga 12) – HNfpew7qhms
+3. Zara Larsson – Lush Life (fråga 13, medley) – tD4HCZe-tew
+4. Justin Bieber ft. Nicki Minaj – Beauty And A Beat (13) – Ys7-6_t7OEQ
+5. Katy Perry – The One That Got Away (13) – Ahha3Cqe_fk
+6. Michael Jackson – Billie Jean (13) – Zi_XLOBDo_Y
+7. Goo Goo Dolls – Iris (13) – NdYWuo9OFAw
+8. Shakira & Burna Boy – Dai Dai (fråga 16) – fcnDmrtj6Sk
+9. Bocelli, Guetta, Megan Thee Stallion & EJAE – DNA (16) – 7Mr3B6thNrQ
 
 Länken skapar en tillfällig spellista. Vill du behålla den: öppna den inloggad och välj Spara.
 
-### Spellista: Röda tråden (fråga 29)
+### Spellista: Röda tråden (fråga 28)
 
 [Öppna spellistan på YouTube](https://www.youtube.com/watch_videos?video_ids=mzJj5-lubeM,Fpu5a0Bl8eY,NCOtREEomxg,T9Jcs45GhxU,0BU4PMtMakA,HdoYM8MaD78,hDd2G_V1rzc,u9l0YBKcGnY,6Ejga4kJUts,HtUH9z_Oey8,WGoDaYjdfSg,pkcJEvMcnEg,TJAfLE39ZZ8,SCngPse1iiI) – grupp 1 (röd), 2 (säldjur), 3 (bär), 4 (27-klubben) i ordning.
 

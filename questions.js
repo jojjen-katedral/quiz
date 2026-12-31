@@ -199,13 +199,6 @@ window.QUIZ = {
     },
     {
       tema: 'Hormuzsundet',
-      type: 'date', text: 'Vilket datum anföll USA och Israel Iran?',
-      answer: '2026-02-28', precision: 'day',
-      min: '2026-01-01', max: '2026-12-31', start: '2026-06-30',
-      maxDiff: 90, time: 30   // 90 dagar fel = 0 p
-    },
-    {
-      tema: 'Hormuzsundet',
       type: 'words',
       text: 'Bilda det längsta ordet du kan av de 12 bokstäverna i HORMUZSUNDET – SUND och SUNDET räknas inte!',
       letters: 'HORMUZSUNDET',
