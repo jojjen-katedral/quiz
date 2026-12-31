@@ -261,7 +261,7 @@ window.QUIZ = {
       clip: { youtube: 'https://youtu.be/HNfpew7qhms', start: 0, end: '1:00' },   // Djo – End of Beginning
       parts: [
         { q: 'Vad heter artisten?', a: 'Djo' },
-        { q: 'Från vilken tv-serie, som tog slut i år, är artisten känd?', a: 'Stranger Things' }
+        { q: 'Från vilken TV-serie är artisten känd?', a: 'Stranger Things' }
       ],
       time: 60
     },
@@ -348,7 +348,7 @@ window.QUIZ = {
       labels: ['1, 1, 2, 3, 5, 8, 13, ?', '2, 3, 5, 7, 11, 13, ?', '2, 6, 12, 20, 30, ?'],
       answer: [21, 17, 42], start: ['', '', ''],
       explain: ['Fibonacci – summan av de två föregående talen', 'Primtal', 'Skillnaden ökar med 2 (4, 6, 8, 10, 12) – n·(n+1)'],
-      time: 60   // alla tre visas och rättas samtidigt; varje följd rätt eller fel (333 p styck)
+      time: 90   // alla tre visas och rättas samtidigt; varje följd rätt eller fel (333 p styck)
     },
     // ===== 7. GTA VI och årets filmer (19 november) =====
     {
