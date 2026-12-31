@@ -353,9 +353,16 @@ window.QUIZ = {
     // ===== 7. GTA VI och årets filmer (19 november) =====
     {
       tema: 'GTA VI och årets filmer',
-      type: 'map', text: 'Var ligger staden som Vice City i GTA VI bygger på?',
+      type: 'map', text: 'Var ligger förebilden till den fiktiva stad som GTA VI utspelar sig i?',
+      image: 'bilder/gta.jpg',   // ligger i bildmappen på datorn (publiceras inte)
       target: { lat: 25.7743, lng: -80.1937, name: 'Miami, Florida (USA)' },
       maxKm: 1500, time: 40
+    },
+    {
+      tema: 'GTA VI och årets filmer',
+      type: 'choice', text: 'Vad heter den fiktiva staden som GTA VI utspelar sig i?',
+      options: ['Liberty City', 'Vice City', 'Los Santos', 'San Fierro'],
+      answer: 1, time: 20
     },
     {
       tema: 'GTA VI och årets filmer',
