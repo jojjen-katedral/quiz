@@ -163,7 +163,7 @@ window.QUIZ = {
     {
       tema: 'OS: syskonen Wranå tar guld i curling',
       type: 'board',
-      text: 'Medaljligan i vinter-OS 2026: vilket land kom trea – och i vilken gren tog de alla sina medaljer?',
+      text: 'Medaljligan i vinter-OS 2026: vilket land kom trea?',
       table: {
         head: ['#', 'Land', 'Guld', 'Silver', 'Brons', 'Totalt'],
         rows: [
@@ -177,7 +177,7 @@ window.QUIZ = {
         ]
       },
       parts: [
-        { q: 'Land och gren (båda måste vara rätt)', a: 'Nederländerna – skridsko (hastighetsåkning på skridskor, inkl. short track)' }
+        { q: 'Landet på tredjeplats', a: 'Nederländerna (alla 20 medaljerna kom i skridsko)' }
       ],
       time: 60
     },
