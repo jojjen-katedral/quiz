@@ -456,7 +456,7 @@ window.QUIZ = {
         { q: 'Grupp 3', a: 'Bär (Berry, Cranberries, Strawberry)' },
         { q: 'Grupp 4', a: '27-klubben – artisterna dog när de var 27 år' }
       ],
-      points: 800,   // 200 p per rätt tråd
+      points: 1600, double: true,   // dubbla poäng: 400 p per rätt tråd (visas som "Dubbla poäng!" på TV:n)
       time: 360
     }
   ]

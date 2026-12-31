@@ -542,3 +542,6 @@ ol.bparts li::marker, ol.pparts li::marker { font-weight: 800; color: var(--gold
 .qtable tr.hl td { background: rgba(255,210,63,.12); }
 .qtable .thide { color: var(--gold); letter-spacing: .1em; }
 .qtable .trev { color: var(--good); }
+
+.badge.dbl { background: linear-gradient(90deg, #ffd23f, #ff9f1c); color: #1a1030; font-weight: 800; animation: dblpulse 1.6s ease-in-out infinite; }
+@keyframes dblpulse { 50% { transform: scale(1.08); } }

@@ -976,7 +976,7 @@
   }
   function head(q) {
     return `<div class="qtop"><span class="badge">Fråga ${S.qi + 1} / ${QS.length}</span>
-      <span class="badge alt">${TYPE_LABEL[q.type]}</span></div>`;
+      <span class="badge alt">${TYPE_LABEL[q.type]}</span>${q.double ? '<span class="badge dbl">✨ Dubbla poäng!</span>' : ''}</div>`;
   }
 
   function lobbyHTML() {
