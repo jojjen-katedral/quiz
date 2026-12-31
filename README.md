@@ -42,7 +42,7 @@ Poängen anpassas efter hur många som tävlar. Varje fråga kan skilja högst ~
 
 | Typ | Poäng |
 |---|---|
-| Kartnål, datum, gissa siffran (ett tal), ordjakt | **Relativt:** 800 p efter placering (bäst 800, sist 0, övriga jämnt emellan – med 3 deltagare 800/400/0) + upp till 200 p för närhet. Lika svar delar placering. Inget svar = 0 |
+| Kartnål, datum, gissa siffran (ett tal), ordjakt | **Relativt:** 500 p efter placering (bäst 500, sist 0, övriga jämnt emellan – med 3 deltagare 500/250/0) + upp till 500 p för närhet. Lika svar delar placering. Inget svar = 0 |
 | Flerval | 1000 p för rätt svar de första 5 sekunderna, sedan sjunkande till 500 p vid tidens slut. Fel = 0 |
 | Whiteboard | Rätt/fel som värden rättar: 1000 p per fråga, lika delat på delfrågorna (t.ex. 5 låtar = 200 p per rätt) |
 | Talföljder (flera tal) | Rätt/fel per följd: 1000 p delat på antalet följder |

@@ -3,9 +3,9 @@
 // =============================================================
 //  POÄNG (anpassas automatiskt efter hur många som tävlar)
 //    Relativt – kartnål, datum, "gissa siffran" (ett tal), ordjakt:
-//      800 p fördelas efter placering: bäst 800, sist 0, övriga jämnt däremellan
-//      (3 deltagare: 800 / 400 / 0). Lika svar delar placering.
-//      + upp till 200 p för närhet (kartnål: inom maxKm, datum: inom maxDiff, ordjakt: andel av bästa).
+//      500 p fördelas efter placering: bäst 500, sist 0, övriga jämnt däremellan
+//      (3 deltagare: 500 / 250 / 0). Lika svar delar placering.
+//      + upp till 500 p för närhet (kartnål: inom maxKm, datum: inom maxDiff, ordjakt: andel av bästa).
 //    Flerval: rätt svar ger 1000 p de första 5 sekunderna, sedan sjunkande till 500 p vid tidens slut.
 //    Rätt/fel – whiteboard och talföljder (flera tal): 1000 p per fråga, lika delat på delfrågorna.
 //    weight: 2 på en relativ fråga dubblar dess poäng. Ändra reglerna med scoring nedan.
@@ -107,7 +107,7 @@
 
 window.QUIZ = {
   // Poängregler – se POÄNG ovan. Ta bort raden för standardvärdena.
-  scoring: { rankPoints: 800, closePoints: 200, choiceGrace: 5, choiceMin: 500 },
+  scoring: { rankPoints: 500, closePoints: 500, choiceGrace: 5, choiceMin: 500 },   // relativa frågor: hälften placering, hälften hur nära
   title: 'Nyårsquiz 2026',
   // Inga lag i appen: varje ansluten mobil är en deltagare – en person, eller ett lag
   // som delar skärm och whiteboard.
