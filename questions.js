@@ -144,7 +144,7 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/wrana.jpg',
       target: { lat: 46.5444, lng: 12.1331, name: 'Curlingstadion i Cortina d\'Ampezzo' },
       center: [20, 0], zoom: 2, maxKm: 500,
-      time: 40
+      time: 30
     },
     {
       tema: 'OS: syskonen Wranå tar guld i curling',
@@ -188,7 +188,7 @@ window.QUIZ = {
       target: { lat: 26.2, lng: 56.25, name: 'Hormuzsundet' },
       center: [20, 0], zoom: 2, maxKm: 1000,
       revealStyle: 'carto',   // utan namn – nästa fråga gäller vilket land nålen sitter i
-      time: 40
+      time: 30
     },
     {
       tema: 'Hormuzsundet',
@@ -253,7 +253,7 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/982299561_1628328699340555_4909057636591546457_n.jpg',
       target: { lat: 48.2025, lng: 16.3332, name: 'Wiener Stadthalle, Wien' },
       center: [20, 0], zoom: 2, maxKm: 600,
-      time: 40
+      time: 30
     },
     {
       tema: 'Eurovision i Wien',
@@ -297,7 +297,7 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/sweden-1-0-tunisia-world-cup-2026-2048x1365.jpg',
       target: { lat: 25.669, lng: -100.2445, name: 'Estadio BBVA, Monterrey (Mexiko)' },
       center: [20, 0], zoom: 2, maxKm: 1500,
-      time: 40
+      time: 30
     },
     {
       tema: 'Sverige–Tunisien i fotbolls-VM',
@@ -326,7 +326,7 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Leopardus_tilcayo_(5x3_cropped).jpg',
       target: { lat: -16.212, lng: -67.745, name: 'Senda Verde, Yungas (Bolivia)' },
       center: [20, 0], zoom: 2, maxKm: 1500,
-      time: 40
+      time: 30
     },
     {
       tema: 'Det nya kattdjuret från Bolivia',
@@ -356,7 +356,7 @@ window.QUIZ = {
       type: 'map', text: 'Var ligger förebilden till den fiktiva stad som GTA VI utspelar sig i?',
       image: 'bilder/gta.jpg',   // ligger i bildmappen på datorn (publiceras inte)
       target: { lat: 25.7743, lng: -80.1937, name: 'Miami, Florida (USA)' },
-      maxKm: 1500, time: 40
+      maxKm: 1500, time: 30
     },
     {
       tema: 'GTA VI och årets filmer',
@@ -399,7 +399,7 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/Regeringen_Kristersson_II.jpg',
       target: { lat: 59.3274, lng: 18.0716, name: 'Lejonbacken vid Stockholms slott' },
       maxKm: 2,
-      time: 40
+      time: 30
     },
     {
       tema: 'Sveriges nya regering',
@@ -419,7 +419,7 @@ window.QUIZ = {
       type: 'map', text: 'Var är bilden tagen?', image: 'bilder/AttackCuba.webp',
       target: { lat: 23.1458, lng: -82.3333, name: 'Örlogsvarvet i Casablanca, Havannas hamn (Kuba)' },
       maxKm: 1500,
-      time: 40
+      time: 30
     },
     {
       tema: 'USA:s bombning av Havanna',
