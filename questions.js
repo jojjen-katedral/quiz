@@ -402,7 +402,7 @@ window.QUIZ = {
     {
       tema: 'Sveriges nya regering',
       type: 'choice', text: 'Vilken av skjortorna skänkte Elisabeth Thand Ringqvist till Musikhjälpen?',
-      images: ['bilder/watermarked_img_3223316961201288599.jpg', 'bilder/watermarked_img_5007154745111393339.jpg', 'bilder/Gemini_Generated_Image_bb3a65fe8daaf603_rand.jpeg', 'bilder/Gemini_Generated_Image_bb3a65fe8daaf603_enfargad.jpeg'],
+      images: ['bilder/watermarked_img_3223316961201288599.jpg', 'bilder/watermarked_img_5007154745111393339.jpg', 'bilder/skjorta_rand.jpeg', 'bilder/skjorta_enfargad.jpeg'],
       answer: 1,            // A röd, B grön (rätt), C randig blå/beige, D enfärgad olivgrön
       time: 20
     },

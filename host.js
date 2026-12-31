@@ -12,7 +12,13 @@
   // och används när questions.js nämner samma filnamn, t.ex. image: 'bilder/caracas.jpg'.
   const localImgs = new Map();                                   // filnamn → objekt-URL
   const imgName = p => String(p || '').split('/').pop().toLowerCase();
-  function imgSrc(p) { return localImgs.get(imgName(p)) || p; }
+  const imgStem = n => n.replace(/\.[a-z0-9]+$/, '');
+  // Hitta bilden i den valda mappen; filändelsen (.jpg/.jpeg/.png …) behöver inte stämma
+  function imgSrc(p) {
+    const n = imgName(p); if (localImgs.has(n)) return localImgs.get(n);
+    const st = imgStem(n); for (const [k, v] of localImgs) if (imgStem(k) === st) return v;
+    return p;
+  }
   function neededImgs() {
     const s = new Set();
     QS.forEach(q => { if (q.image) s.add(q.image); (q.images || []).forEach(x => s.add(x)); });
