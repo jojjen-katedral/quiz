@@ -585,3 +585,5 @@ html, body { overscroll-behavior-x: none; overscroll-behavior-y: none; }   /* in
 .rbody .wcol { overflow: hidden; }
 .rbody { padding: 10px 18px; margin: 0 -18px; }
 .reveal .rbody .opt.right, .reveal .rbody .iopt.right { transform: scale(1.02); }
+.qpick { font: inherit; background: rgba(255,255,255,.08); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .15em .4em; max-width: 22em; }
+.qpick option { color: #000; }

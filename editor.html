@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz-editor</title>
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="editor.css?v=202701021354">
+</head>
+<body>
+  <header class="top">
+    <input id="qtitle" class="qtitle" placeholder="Quizets namn" aria-label="Quizets namn">
+    <span id="slug" class="slug"></span>
+    <span id="dirty" class="dirty"></span>
+    <div class="actions">
+      <button id="btnOpen">📂 Öppna</button>
+      <button id="btnNew">＋ Nytt quiz</button>
+      <button id="btnPreview" title="Öppnar TV-sidan i granskningsläget med quizet som det ser ut nu">▶ Förhandsvisa</button>
+      <button id="btnSave" class="primary">💾 Spara till GitHub</button>
+      <button id="btnMore" title="Fler val">⋯</button>
+    </div>
+  </header>
+  <div class="wrap">
+    <aside class="side">
+      <div class="sidehead">
+        <b>Frågor</b> <span id="count" class="muted"></span>
+        <div class="addwrap"><button id="btnAdd" class="primary small">＋ Ny fråga</button>
+          <div id="addmenu" class="menu hidden"></div></div>
+      </div>
+      <ol id="list" class="list"></ol>
+      <div class="sidefoot">
+        <label class="link">🖼️ välj bildmapp (förhandsvisning)<input type="file" id="imgdir" webkitdirectory multiple hidden></label>
+        <span id="imgcount" class="muted"></span>
+      </div>
+    </aside>
+    <main id="form" class="form"></main>
+  </div>
+  <dialog id="dlg"></dialog>
+  <datalist id="imglist"></datalist>
+  <div id="toast" class="toast"></div>
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script src="editor.js?v=202701021354"></script>
+</body>
+</html>

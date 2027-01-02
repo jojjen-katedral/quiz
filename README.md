@@ -25,16 +25,32 @@ pratar direkt med TV-sidan via [PeerJS](https://peerjs.com) (WebRTC).
 - Om en mobil låser sig eller sidan laddas om ansluter den igen av sig själv och behåller sina poäng.
   Även TV-sidan kommer ihåg spelet om den laddas om.
 
-## Göra egna frågor
+## Göra egna frågor – quiz-editorn
 
-Redigera `questions.js` direkt på GitHub (pennikonen). Instruktionerna står överst i filen.
-Det finns sju frågetyper: flerval, fritext, kartnål, datum, gissa siffran, rätt ordning och ordjakt.
-Till ordjakten behövs en lista med godkända ord – be Claude ta fram den.
-Vill du ha bilder lägger du dem i repot, till exempel `bilder/fyrverkeri.jpg`, och skriver
-`image: 'bilder/fyrverkeri.jpg'` i frågan.
+Öppna **editor.html** (https://jojjen-katedral.github.io/quiz/editor.html). Där kan du
 
-Koordinater till kartfrågor hittar du genom att högerklicka på en plats i Google Maps:
-den första raden i menyn är `lat, lng`.
+- öppna nyårsquizet som startpunkt, eller börja på ett nytt quiz,
+- lägga till frågor av alla typer: flerval (text eller bilder), fritext, kartnål, datum,
+  siffror/talföljder, rätt ordning, ordjakt, "välj de största" och whiteboard med delfrågor a, b, c,
+- välja för fritext om svaret skrivs **📱 på mobilen** (rättas automatiskt, du kan ändra vid facit)
+  eller **🖊️ på whiteboard** (du rättar med ✓/✗),
+- dra frågorna i ny ordning, kopiera och ta bort dem,
+- förhandsvisa med ▶ (öppnar TV-sidan i granskningsläget),
+- spara med 💾 till `quizzes/<namn>.json` i repot.
+
+Sparade quiz spelas med `host.html?quiz=<namn>` eller väljs i lobbyn under "Quiz".
+Fält som saknar egna rutor (YouTube-klipp, tabeller, extra kartor) ändras under "Avancerat (JSON)".
+
+**GitHub-nyckel:** första gången du sparar ber editorn om en nyckel. Skapa den på
+github.com → Settings → Developer settings → Fine-grained tokens → Generate new token,
+med *Only select repositories: quiz* och *Repository permissions → Contents: Read and write*.
+Nyckeln sparas bara i webbläsaren (aldrig i repot). Ta bort den under ⋯ → GitHub-nyckel.
+
+**Bilder** läggs inte i repot (det är publikt). Skriv filnamnet, t.ex. `bilder/fyrverkeri.jpg`,
+och välj bildmappen på datorn i lobbyn när quizet ska spelas.
+
+Nyårsquizet ligger kvar i `questions.js` (instruktioner överst i filen) och laddas när ingen `?quiz=` anges.
+Koordinater till kartfrågor hittar du genom att klicka på kartan i editorn eller söka på platsen.
 
 ## Poäng
 

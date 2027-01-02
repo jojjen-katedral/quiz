@@ -1009,6 +1009,7 @@
     const ic = $('#imgclear'); if (ic) ic.onclick = clearImgs;
     imgStatus();
     const ka = $('#kickall'); if (ka) ka.onclick = kickAll;
+    const qp = $('#quizpick'); if (qp) fillQuizPick(qp);
     const at = $('#adjtoggle'); if (at) at.onclick = () => { adjOpen = !adjOpen; render(true); };
     if (S.phase !== 'scores') adjOpen = false;
     document.querySelectorAll('[data-adj]').forEach(el => el.onclick = () => { const k = el.dataset.adj, j = k.lastIndexOf('|'); adjust(k.slice(0, j), +k.slice(j + 1)); });
@@ -1033,6 +1034,22 @@
       <span class="badge alt">${TYPE_LABEL[q.type]}</span>${q.double ? '<span class="badge dbl">✨ Dubbla poäng!</span>' : ''}</div>`;
   }
 
+  // Välj quiz i lobbyn: nyårsquizet (questions.js) eller de som sparats från editorn i repots mapp quizzes/
+  let quizList = null;
+  function fillQuizPick(sel) {
+    const cur = window.QUIZ_SLUG || '';
+    const draw = list => {
+      sel.innerHTML = `<option value="">Nyårsquiz 2026 (questions.js)</option>` + list.map(f =>
+        `<option value="${esc(f)}" ${f === cur ? 'selected' : ''}>${esc(f)}</option>`).join('') +
+        (cur === 'local' ? '<option value="local" selected>Förhandsvisning från editorn</option>' : '');
+      sel.onchange = () => { const u = new URL(location.href); if (sel.value) u.searchParams.set('quiz', sel.value); else u.searchParams.delete('quiz'); location.href = u.toString(); };
+    };
+    if (quizList) return draw(quizList);
+    const R = window.QUIZ_REPO || { owner: 'jojjen-katedral', repo: 'quiz', branch: 'main' };
+    fetch(`https://api.github.com/repos/${R.owner}/${R.repo}/contents/quizzes?ref=${R.branch}`).then(r => r.ok ? r.json() : [])
+      .then(a => { quizList = (Array.isArray(a) ? a : []).filter(f => /\.json$/.test(f.name)).map(f => f.name.replace(/\.json$/, '')); draw(quizList); })
+      .catch(() => draw([]));
+  }
   function lobbyHTML() {
     const url = joinUrl();
     return `<div class="lobby">
@@ -1051,10 +1068,12 @@
           <label class="link">välj bildfiler<input type="file" id="imgfiles" accept="image/*" multiple hidden></label> ·
           <button class="link" id="imgclear">glöm bilderna</button></p>
         <p class="hint">Mellanslag = nästa steg ·
-          <a class="link" href="host.html?granska" target="_blank">granska frågorna</a> ·
+          <a class="link" href="host.html?granska${window.QUIZ_SLUG ? '&quiz=' + encodeURIComponent(window.QUIZ_SLUG) : ''}" target="_blank">granska frågorna</a> ·
           <button class="link" id="test">öppna testspelare</button> ·
           <button class="link" id="kickall">ta bort alla spelare</button> ·
           <button class="link" id="reset">nollställ poäng</button></p>
+        <p class="hint">Quiz: <select id="quizpick" class="qpick"><option>${esc(Q.title)}</option></select> ·
+          <a class="link" href="editor.html${window.QUIZ_SLUG ? '?quiz=' + encodeURIComponent(window.QUIZ_SLUG) : ''}" target="_blank">✏️ öppna editorn</a></p>
         <p class="hint ver">Version ${BUILD}</p>
       </div></div>`;
   }
