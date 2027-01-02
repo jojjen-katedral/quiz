@@ -95,3 +95,9 @@ Frågorna ligger i kronologisk ordning efter händelse och numreras 1, 2, 3 … 
 
 ### Frågetypen "Välj de största" (`pick`)
 `items: [{ text, value }]`, `pick: 3`, `unit`. Listan visas i bokstavsordning; varje lag väljer `pick` st på mobilen och den största summan vinner (relativ poäng). Facit visar listan sorterad med staplar och vilka lag som valde vad.
+
+### Under quizet
+- **Facit får alltid plats:** innehållet skalas automatiskt så att inget behöver rullas (och växer när det finns tomt utrymme).
+- **🖼️ Visa frågan** på facit-sidan visar frågan igen (bild, karta, tabell, alternativ och klippknappar); **◀ Tillbaka till facit** återgår.
+- **◀ (eller ←-tangenten):** facit → nålar/dölj facit, ställning/vinnare → senaste facit, och från en nystartad fråga (innan någon svarat) tillbaka till förra facit. Rättningen kan ändras där tills nästa fråga startar.
+- Sidan varnar om den lämnas mitt i ett quiz, och svep-bakåt på pekplattan är avstängt.

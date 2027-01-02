@@ -143,7 +143,7 @@
     layout();
     imgs.forEach(i => { if (!i.complete) i.addEventListener('load', layout, { once: true }); });
   }
-  window.addEventListener('resize', () => fitIopts());
+  window.addEventListener('resize', () => { fitScreen(); fitIopts(); });
 
   // ---------- Tillstånd ----------
   function newCode() {
@@ -489,7 +489,7 @@
   }
 
   // ---------- Spelflöde ----------
-  function setPhase(p) { S.phase = p; save(); render(); broadcast(); }
+  function setPhase(p) { S.phase = p; peek = false; save(); render(); broadcast(); }
   function shuffle(n) {
     const a = [...Array(n).keys()];
     if (n < 2) return a;
@@ -501,7 +501,7 @@
   // Ordningsfrågans alternativ i den blandade ordning som visas (samma för alla)
   function shownItems(qi) { const it = orderItems(QS[qi]), p = (S.perm || {})[qi] || it.map((_, i) => i); return p.map(i => it[i]); }
   function startQuestion(i) {
-    revealNames = false;
+    revealNames = false; peek = false;
     S.qi = i; S.qStart = Date.now(); S.answers[i] = S.answers[i] || {};
     S.perm = S.perm || {};
     if (QS[i].type === 'order' && !S.perm[i]) S.perm[i] = shuffle(orderItems(QS[i]).length);
@@ -531,7 +531,30 @@
       <tbody>${t.rows.map(r => `<tr class="${r.some(c => c && typeof c === 'object') ? 'hl' : ''}">${r.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
   const shortPart = t => { t = String(t || ''); return t.length > 34 ? t.slice(0, 32) + '…' : t; };
-  function revealStep() { S.step = 1; save(); render(true); broadcast(); }
+  // Facit får alltid plats: innehållet skalas (font-size) tills inget rullar eller klipps – och växer
+  // upp till 30 % när det finns tomt utrymme.
+  const FITCHK = '.maplist, .bcards, .olist, .pickres, .bparts, .tiles, .qtable, .wcol';
+  function fitOver(box) {
+    // liten marginal: rätt svar förstoras 3 % med transform, det ska inte räknas som att något inte får plats
+    const tol = 4 + box.clientHeight * 0.03;
+    if (box.scrollHeight > box.clientHeight + tol || box.scrollWidth > box.clientWidth + 4 + box.clientWidth * 0.02) return true;
+    // (bara höjd för listorna – animationer som glider in i sidled ska inte räknas)
+    for (const e of box.querySelectorAll(FITCHK)) if (e.scrollHeight > e.clientHeight + 1) return true;
+    return false;
+  }
+  function fitScreen() {
+    const box = document.querySelector('#app .rbody'); if (!box) return;
+    const hiMax = box.classList.contains('nogrow') ? 1 : 1.3;
+    const set = v => box.style.setProperty('--fit', v.toFixed(3));
+    set(hiMax);
+    if (fitOver(box)) {
+      let lo = 0.35, hi = hiMax;
+      for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; set(mid); if (fitOver(box)) hi = mid; else lo = mid; }
+      set(lo);
+    }
+    if (map) try { map.invalidateSize({ animate: false }); } catch (e) { }
+  }
+  function revealStep() { S.step = 1; peek = false; save(); render(true); broadcast(); }
   function scoresAfter(i) {
     const a = QS[i], b = QS[i + 1];
     if (!b) return false;
@@ -555,8 +578,32 @@
     }
     else if (S.phase === 'scores') { if (S.qi + 1 < QS.length) startQuestion(S.qi + 1); else setPhase('end'); }
   }
+  // Steg bakåt under ett riktigt quiz: facit → rättning, ställning/vinnare → facit, och från en
+  // nystartad fråga (innan någon svarat) tillbaka till förra frågans facit. Rättningen kan då ändras.
+  function canBack() {
+    if (PREVIEW) return S.phase !== 'lobby';
+    if (S.phase === 'reveal') return !!S.step;
+    if (S.phase === 'scores' || S.phase === 'end') return S.qi >= 0;
+    if (S.phase === 'question') {
+      const A = S.answers[S.qi] || {}, D = (S.drafts || {})[S.qi] || {};
+      return S.qi > 0 && !Object.keys(A).length && !Object.keys(D).length;
+    }
+    return false;
+  }
+  function backToReveal(qi) {
+    if (ytCur) ytStop();
+    S.qi = qi; peek = false; grade(qi);
+    S.step = twoStep(QS[qi]) ? 1 : 0;
+    setPhase('reveal');
+  }
   function prev() {
-    if (!PREVIEW) return;
+    if (!PREVIEW) {
+      if (!canBack()) return;
+      peek = false;
+      if (S.phase === 'reveal') { S.step = 0; save(); render(true); broadcast(); return; }
+      if (S.phase === 'question') return backToReveal(S.qi - 1);
+      return backToReveal(S.qi);
+    }
     if (S.phase === 'reveal' && S.step) { S.step = 0; return render(true); }
     if (S.phase === 'reveal') return startQuestion(S.qi);
     if (S.phase === 'end') { S.qi = QS.length - 1; grade(S.qi); return setPhase('reveal'); }
@@ -943,14 +990,18 @@
     const q = QS[S.qi];
     if (S.phase === 'lobby') app.innerHTML = lobbyHTML();
     else if (S.phase === 'question') { app.innerHTML = questionHTML(q); if (q.showMap) drawShowMap(q); }
+    else if (S.phase === 'reveal' && peek) { app.innerHTML = questionHTML(q, true); if (q.showMap) drawShowMap(q); }
     else if (S.phase === 'reveal') { app.innerHTML = revealHTML(q); if (q.type === 'map') drawMap(q); }
     else app.innerHTML = scoresHTML(S.phase === 'end');
     if (S.phase === 'end') { playEnd(); const re = $('#replayend'); if (re) re.onclick = () => { re.blur(); render(true); };
       const rb = $('#resultsbtn'); if (rb) rb.onclick = () => { rb.blur(); showResults(); }; }
     else { endTimers.forEach(clearTimeout); endTimers = []; }
     fitIopts();
+    app.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', () => { fitScreen(); fitIopts(); }, { once: true }); });
     const go = $('#go');
     if (go) go.onclick = () => { go.blur(); next(); };
+    const bk = $('#back'); if (bk) bk.onclick = () => { bk.blur(); prev(); };
+    const pk = $('#peek'); if (pk) pk.onclick = () => { pk.blur(); peek = !peek; render(true); };
     const rs = $('#reset');
     if (rs) rs.onclick = resetGame;
     const tb = $('#test'); if (tb) tb.onclick = openTest;
@@ -967,7 +1018,10 @@
     ytButtons();
     document.querySelectorAll('[data-mark]').forEach(el => el.onclick = () => { const [pid, i, v] = el.dataset.mark.split('|'); markBoard(pid, +i, v[0] === 'n' ? +v.slice(1) : v === '1'); });
     document.querySelectorAll('[data-markall]').forEach(el => el.onclick = () => { const [pid, v] = el.dataset.markall.split('|'); markBoard(pid, -1, v === '1'); });
+    fitScreen(); clearTimeout(fitT1); clearTimeout(fitT2);
+    fitT1 = setTimeout(fitScreen, 400); fitT2 = setTimeout(fitScreen, 1500);   // efter bilder, klippknappar och animationer
   }
+  let fitT1 = 0, fitT2 = 0;
 
   function joinUrl() { return new URL('play.html?r=' + S.room, location.href).href; }
   function qrImg(text) {
@@ -1005,7 +1059,7 @@
       </div></div>`;
   }
 
-  function questionHTML(q) {
+  function questionHTML(q, pk) {
     let body;
     if (q.type === 'choice' && q.images) body = imgOpts(q);
     else if (q.type === 'choice') {
@@ -1032,15 +1086,18 @@
         ? `🔤 Hitta det längsta ordet! Skicka gärna flera – ditt längsta räknas · längst får ${q.maxPoints || 1500} p`
         : `🔤 Bilda ord på mobilen · minst ${wordMin(q)} bokstäver · längre ord ger fler ordpoäng${q.unique !== false ? ' · ord som bara du hittar ger dubbelt' : ''} · bäst får ${q.maxPoints || 1500} p`}</p>`;
     else body = `<p class="hint big">📍 Sätt ut en kartnål på mobilen</p>`;
-    return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''} ${q.images ? 'hasiopts' : ''} ${clipsOf(q).length ? 'hasclips' : ''}">${head(q)}
-      <div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>
+    return `<div class="qwrap ${q.image || q.showMap ? 'hasimg' : ''} ${q.images ? 'hasiopts' : ''} ${clipsOf(q).length ? 'hasclips' : ''} ${pk ? 'peek' : ''}">${head(q)}
+      ${pk ? '<div class="peekbar">🖼️ Frågan som den visades – tryck <b>Tillbaka till facit</b> för att fortsätta</div>' : '<div class="timer"><div class="bar" id="bar"></div><span id="secs"></span></div>'}
       <h2 class="qtext">${esc(q.text)}</h2>
+      <div class="rbody qbody ${q.image || q.showMap || q.images ? 'nogrow' : ''}">
       ${clipBtns(q)}
-      ${tableHTML(q, false)}
+      ${tableHTML(q, !!pk)}
       ${q.image ? `<div class="qimgwrap"><img src="${esc(imgSrc(q.image))}" alt=""></div>` : ''}
       ${q.showMap ? `<div class="mapside"><div id="qmap" class="qmap"></div>${body}</div>` : body}
-      <div class="qfoot"><div id="answered" class="answered"></div>
-      <div class="ctrl"><button class="btn" id="go">Visa svar</button></div></div></div>`;
+      </div>
+      <div class="qfoot">${pk ? '<div class="answered"></div>' : '<div id="answered" class="answered"></div>'}
+      <div class="ctrl">${pk ? '<button class="btn" id="peek">◀ Tillbaka till facit</button>'
+        : `${canBack() ? '<button class="btn alt back" id="back" title="Tillbaka till förra frågans facit (←)">◀ Förra facit</button>' : ''}<button class="btn" id="go">Visa svar</button>`}</div></div></div>`;
   }
 
   function revealHTML(q) {
@@ -1143,6 +1200,7 @@
     }
     return `<div class="qwrap reveal ${q.images ? 'hasiopts' : ''}">${head(q)}
       <h2 class="qtext small">${esc(q.text)}</h2>
+      <div class="rbody ${q.type === 'map' || q.images ? 'nogrow' : ''}">
       ${clipBtns(q)}
       ${q.type === 'map' ? (S.step ? `<div class="answer pop">📍 Rätt plats: ${esc(q.target.name)}</div>` : `<div class="answer muted">📍 ${Object.keys(A).length} nålar – var ligger rätt plats?</div>`) : ''}
       ${q.type === 'date' || (q.type === 'number' && !seqReveal(q)) ? `<div class="answer">Rätt svar: <b>${esc(answerText(q))}</b></div>` : ''}
@@ -1151,7 +1209,8 @@
       ${q.type === 'order' ? `<div class="answer">Rätt ordning:</div>` : ''}
       ${q.type === 'words' ? `<div class="answer">Längsta möjliga: <b>${esc(answerText(q))}</b> · ${wordSet(q).size} ord i ordlistan</div>` : ''}
       ${body}
-      <div class="ctrl"><button class="btn" id="go">${twoStep(q) && !S.step ? (q.type === 'map' ? 'Visa rätt plats 📍' : 'Visa facit ✔') : PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : S.qi + 1 >= QS.length ? 'Visa vinnaren 🏆' : scoresAfter(S.qi) ? 'Visa ställning' : 'Nästa fråga ▶'}</button></div></div>`;
+      </div>
+      <div class="ctrl">${canBack() ? `<button class="btn alt back" id="back" title="Ett steg tillbaka (←)">◀ ${q.type === 'map' ? 'Nålarna' : 'Dölj facit'}</button>` : ''}<button class="btn alt" id="peek" title="Visa frågan med bild, karta och alternativ">🖼️ Visa frågan</button><button class="btn" id="go">${twoStep(q) && !S.step ? (q.type === 'map' ? 'Visa rätt plats 📍' : 'Visa facit ✔') : PREVIEW ? (S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Till slutet ▶') : S.qi + 1 >= QS.length ? 'Visa vinnaren 🏆' : scoresAfter(S.qi) ? 'Visa ställning' : 'Nästa fråga ▶'}</button></div></div>`;
   }
 
   // Talföljder: hela följden med rätt tal insatt (och ev. förklaring) så att logiken syns
@@ -1205,7 +1264,7 @@
     setTimeout(() => { if (m !== map) return; m.invalidateSize({ animate: false }); if (sm.bounds) m.fitBounds(sm.bounds, { padding: [10, 10], animate: false }); }, 50);
     if (sm.marker !== false) L.circleMarker(ll, { radius: 14, color: '#fff', weight: 4, fillColor: '#f5c84c', fillOpacity: 1 }).addTo(map);
   }
-  let mapToken = 0, revealNames = false;
+  let mapToken = 0, revealNames = false, peek = false;   // peek = visa frågan igen under facit
   const TPIN = '<span class="sdrop"><svg viewBox="0 0 44 58" width="44" height="58"><path d="M22 57C22 57 3 33 3 21a19 19 0 0 1 38 0c0 12-19 36-19 36z" fill="#ffd23f" stroke="#1a1030" stroke-width="3"/><circle cx="22" cy="21" r="8" fill="#1a1030"/></svg></span>';
   function drawMap(q) {
     if (typeof L === 'undefined') return;
@@ -1287,7 +1346,7 @@
     const more = r.length > 12 ? `<p class="hint">… och ${r.length - 12} till</p>` : '';
     return `<div class="scores${adjOpen ? ' adjusting' : ''}"><h1 class="title">Ställning efter fråga ${qnr(S.qi)}</h1>
       <div class="bars">${rows}</div>${more}
-      <div class="ctrl"><button class="btn alt" id="adjtoggle">${adjOpen ? '✓ Klar' : '✏️ Justera poäng'}</button><button class="btn" id="go">${S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Visa vinnaren 🏆'}</button></div></div>`;
+      <div class="ctrl">${canBack() ? '<button class="btn alt back" id="back" title="Tillbaka till facit (←)">◀ Facit</button>' : ''}<button class="btn alt" id="adjtoggle">${adjOpen ? '✓ Klar' : '✏️ Justera poäng'}</button><button class="btn" id="go">${S.qi + 1 < QS.length ? 'Nästa fråga ▶' : 'Visa vinnaren 🏆'}</button></div></div>`;
   }
   // Slutskärmen: plats 3 och 2 visas, trumvirvel, sedan vinnaren med fanfar och konfetti
   function endHTML() {
@@ -1303,7 +1362,7 @@
     return `<div class="scores end"><h1 class="title" id="endtitle">${r.length ? 'Och vinnaren är …' : 'Slut!'}</h1>
       <div class="podium">${pod(second, 2)}${firstHTML}${pod(third, 3)}</div>
       ${rest ? `<ol class="plist rest hide">${rest}</ol>` : ''}
-      <div class="ctrl hide" id="endctrl"><button class="btn alt" id="resultsbtn">📊 Visa resultat från alla frågor</button><button class="btn alt" id="replayend">🔁 Visa igen</button><button class="btn alt" id="kickall">Töm listan</button><button class="btn" id="reset">Till lobbyn – spela igen</button></div>
+      <div class="ctrl hide" id="endctrl">${canBack() ? '<button class="btn alt back" id="back" title="Tillbaka till sista frågans facit (←)">◀ Facit</button>' : ''}<button class="btn alt" id="resultsbtn">📊 Visa resultat från alla frågor</button><button class="btn alt" id="replayend">🔁 Visa igen</button><button class="btn alt" id="kickall">Töm listan</button><button class="btn" id="reset">Till lobbyn – spela igen</button></div>
       <canvas id="fireworks"></canvas><div id="confetti"></div></div>`;
   }
   // Tabell: poäng per fråga och deltagare
@@ -1406,6 +1465,7 @@
       t.innerHTML = `<div class="team"><h3>Med i quizet · ${ids.length}</h3>${chips || '<span class="empty">Inga deltagare än – skanna QR-koden</span>'}</div>`;
     }
     if (t) t.onclick = ev => { const b = ev.target.closest('[data-kick]'); if (b) kick(b.dataset.kick); };
+    const bkq = $('#back'); if (bkq && S.phase === 'question' && !canBack()) bkq.remove();
     const an = $('#answered');
     if (an && S.phase === 'question') {
       const A = S.answers[S.qi] || {};
@@ -1473,5 +1533,10 @@
   render(true);
   if (!PREVIEW) startPeer();
   loadLocalImgs();
-  window.__quizHost = { get S() { return S; }, next, prev, jump, grade };   // för felsökning i konsolen
+  // Varning om sidan lämnas mitt i ett quiz (bakåtknapp, stänga fliken, ladda om)
+  window.addEventListener('beforeunload', e => {
+    if (PREVIEW || S.phase === 'lobby' || S.phase === 'end') return;
+    e.preventDefault(); e.returnValue = '';
+  });
+  window.__quizHost = { get S() { return S; }, next, prev, jump, grade, fitReport: () => { const b = document.querySelector('#app .rbody'); return b ? { over: fitOver(b), fit: b.style.getPropertyValue('--fit') } : null; } };   // för felsökning i konsolen
 })();

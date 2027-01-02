@@ -340,7 +340,7 @@ button.wchip.unk.ok { color: var(--text); border-style: solid; }
 .qfoot { display: flex; align-items: flex-end; gap: 1.5em; margin-top: auto; padding-top: .4em; }
 .qfoot .answered { flex: 1; margin: 0; padding: 0; min-width: 0; }
 .qfoot .ctrl { margin: 0; flex: none; }
-.qwrap.hasimg > .hint.big { display: none; }   /* mobilen visar instruktionen */
+.qwrap.hasimg .qbody > .hint.big { display: none; }   /* mobilen visar instruktionen */
 .qwrap.hasimg .qimgwrap { margin-bottom: .2em; }
 
 /* YouTube-klipp */
@@ -432,7 +432,7 @@ path.mline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawline .9s 
 .qwrap.hasiopts .iopts { gap: .7em; }
 .qwrap.hasiopts .ibox { border-width: 5px; }
 .qwrap.hasiopts .ilabel { font-size: .9em; }
-.qwrap.hasiopts > .hint, .qwrap.hasiopts > .hint.big { display: none; }
+.qwrap.hasiopts .qbody > .hint, .qwrap.hasiopts .qbody > .hint.big { display: none; }
 .qwrap.hasiopts #answered { margin-top: .3em; padding-top: 0; }
 
 /* ===== Ställning ===== */
@@ -545,3 +545,43 @@ ol.bparts li::marker, ol.pparts li::marker { font-weight: 800; color: var(--gold
 
 .badge.dbl { background: linear-gradient(90deg, #ffd23f, #ff9f1c); color: #1a1030; font-weight: 800; animation: dblpulse 1.6s ease-in-out infinite; }
 @keyframes dblpulse { 50% { transform: scale(1.08); } }
+
+/* ===== Facit som alltid får plats ===== */
+html, body { overscroll-behavior-x: none; overscroll-behavior-y: none; }   /* inget svep-bakåt på pekplattan */
+.tv #app { padding: 2.2vh 3vw 1.6vh; }
+.qwrap.reveal .qtext.small { margin: .15em 0 .2em; }
+.rbody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; font-size: calc(var(--fit, 1) * 1em); }
+.rbody > * { flex-shrink: 0; }
+.rbody > .mapwrap, .rbody > .iopts, .rbody > .bcards { flex: 1 1 auto; min-height: 0; }
+.rbody .maplist, .rbody .bcards, .rbody .olist, .rbody .pickres { overflow: hidden; }
+.rbody .maplist li { min-width: 0; }
+.rbody .maplist li > * { min-width: 0; }
+.rbody .maplist li > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rbody .maplist.cols { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(15em, 1fr)); gap: .5em 1em; align-content: start; flex: 0 0 auto; }
+.rbody .maplist.cols li { margin: 0; }
+.rbody .bcards { align-content: start; }
+.rbody .mapwrap { grid-template-columns: minmax(0, 1fr) clamp(210px, 24vw, 380px); }
+.ctrl { margin-top: .5em; gap: .6em; align-items: center; }
+.ctrl .btn { margin-top: 0; }
+.ctrl .btn.alt { min-width: 0; width: auto; }
+.peekbar { background: rgba(245,200,76,.14); border: 1px solid var(--gold); color: var(--gold); border-radius: 12px; padding: .35em .9em; margin: .4em 0 .2em; font-size: .9em; }
+.rbody .maplist li::before { display: none; }
+.rbody .bcards { grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); }
+.rbody { padding: 8px 12px; margin: 0 -12px; }
+.rbody > .opts { flex: 1 1 auto; grid-auto-rows: 1fr; min-height: 0; }
+.rbody > .qimgwrap, .rbody > .mapside { flex: 1 1 0; min-height: 0; }
+.qbody .qimgwrap img { max-height: 100%; }
+/* Kompakta listor i facit: en rad per lag (namn · detalj · poäng) */
+.rbody .maplist:not(.cols) li { grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; column-gap: .7em; padding: .35em .7em; margin-bottom: .3em; }
+.rbody .maplist:not(.cols) li .pts { grid-column: auto; }
+.rbody .maplist:not(.cols) li .pts small { display: none; }
+.rbody .wordgrid .maplist li .pts small { display: inline; }
+.rbody .mapwrap .maplist:not(.cols) li span:not(.pts) { color: var(--muted); font-size: .85em; }
+.tv #app { padding-bottom: 3.4vh; }
+.timer span { right: 4.2em; }
+.rbody .maplist:not(.cols) li .pts { font-size: 1.15em; line-height: 1.2; }
+.rbody .maplist:not(.cols) li b { font-size: 1em; }
+.rbody .wordgrid .maplist li > span:not(.pts) { display: none; }
+.rbody .wcol { overflow: hidden; }
+.rbody { padding: 10px 18px; margin: 0 -18px; }
+.reveal .rbody .opt.right, .reveal .rbody .iopt.right { transform: scale(1.02); }
